@@ -190,12 +190,30 @@ local function build(page)
         model:SetPoint("TOP", 0, -6); model:SetSize(180, 270)
         G.model = model
     end
+    -- when the game can't draw them: why, in the middle
+    G.away = W.Text(G, 11, "mute", "body", "CENTER"); G.away:SetPoint("TOP", 0, -110); G.away:SetWidth(170); G.away:SetWordWrap(true)
     G.sum = W.Text(G, 26, "text", "head", "CENTER"); G.sum:SetPoint("BOTTOM", G, "BOTTOM", 0, 92)
     G.sumCap = W.Text(G, 10, "dim", "body", "CENTER"); G.sumCap:SetPoint("TOP", G.sum, "BOTTOM", 0, -2); G.sumCap:SetWidth(180)
     G.sumCap:SetWordWrap(true)
     G.inspect = W.Button(G, "Inspect", 90, 28, "ghost"); G.inspect:SetPoint("BOTTOM", G, "BOTTOM", 0, 56)
     G.inspect:SetScript("OnClick", function() if selName then RO.Inspect(selName) end end)
     G.none = W.Text(G, 12, "mute", "body", "CENTER"); G.none:SetPoint("CENTER", 0, 40); G.none:SetWidth(200); G.none:SetWordWrap(true)
+
+    -- a unit for this player the game can draw: group members in sight, your target, focus,
+    -- mouseover, or anyone with a nameplate up
+    local SEEN = { "target", "focus", "mouseover" }
+    for k = 1, 40 do SEEN[#SEEN + 1] = "nameplate" .. k end
+    function P.SeenUnit(name)
+        local u = CC.UnitFor(name)
+        if u and (u == "player" or (UnitIsVisible and UnitIsVisible(u))) then return u end
+        for _, t in ipairs(SEEN) do
+            if UnitExists and UnitExists(t) and UnitIsPlayer(t) and UnitIsVisible(t) then
+                local n = CC.Readable(UnitName(t))
+                if n and CC.SameName(CC.Short(n), name) then return t end
+            end
+        end
+        return nil
+    end
 
     local waiting
     local function fillGear(m)
@@ -232,21 +250,22 @@ local function build(page)
                 s.n:SetText(""); s.d:SetText(g and SLOT_LABEL[slot] or "")
             end
         end
-        local u = CC.UnitFor(m.name)
-        local close = u and UnitIsVisible and UnitIsVisible(u)
+        -- the game only draws a character it can see: anyone nearby works, in your group or not
+        local u = P.SeenUnit(m.name)
+        local close = u ~= nil
         if G.model then
             -- set the character once per player: setting it again on every refresh reloads it (it blinks)
-            if close then
-                local key = m.name .. "@" .. u
-                if G.modelFor ~= key or not G.model:IsShown() then
-                    G.model:Show()
-                    pcall(G.model.SetUnit, G.model, u)
-                    G.modelFor = key
-                end
-            else
+            -- once drawn it stays while you look at them, even after they walk off
+            if close and (G.modelFor ~= m.name or not G.model:IsShown()) then
+                G.model:Show()
+                pcall(G.model.SetUnit, G.model, u)
+                G.modelFor = m.name
+            elseif not close and G.modelFor ~= m.name then
                 G.model:Hide(); G.modelFor = nil
             end
         end
+        local drawn = G.model and G.modelFor == m.name
+        G.away:SetText((not drawn and g) and "Their character shows when they're nearby. Target them or stand close." or "")
         G.sum:SetText(p and p.il and string.format("%.1f", p.il) or "")
         G.sumCap:SetText(g and (("Item level · %s %s"):format(p.gsrc == "inspect" and "inspected" or "from Zugnomics", ago(p.gt or p.t))) or "")
         G.inspect:SetShown(RO.CanInspect(m.name) and not (p and p.src == "addon" and g))
@@ -631,6 +650,8 @@ CC:On("PROFESSIONS", function() CC.Refresh("roster") end)
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("GUILD_ROSTER_UPDATE")
 ev:RegisterEvent("GROUP_ROSTER_UPDATE")
+pcall(ev.RegisterEvent, ev, "PLAYER_TARGET_CHANGED")
+pcall(ev.RegisterEvent, ev, "NAME_PLATE_UNIT_ADDED")
 local queued
 ev:SetScript("OnEvent", function()
     if queued then return end

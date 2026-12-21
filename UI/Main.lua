@@ -28,6 +28,7 @@ end
 local POINTS_ONLY = { standings = true, ledger = true }
 function CC.PageShown(key)
     if POINTS_ONLY[key] then return CC.GuildSystem.UsesPoints() end
+    if CC.GuildSystem.IsHidden(key) then return false end   -- the guild master hid it
     return true
 end
 -- labels that follow the system

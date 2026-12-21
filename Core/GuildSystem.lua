@@ -80,6 +80,40 @@ function GS.SetOfficers(rank, admins)
 end
 
 ------------------------------------------------------------------------
+-- tabs the guild doesn't use: the guild master hides them for everyone
+------------------------------------------------------------------------
+GS.HIDEABLE = { "signups", "roster", "professions", "plan", "stats", "history" }
+local HIDEABLE = {}
+for _, k in ipairs(GS.HIDEABLE) do HIDEABLE[k] = true end
+function GS.Hidden() return GS.Data().hide or {} end
+function GS.IsHidden(key) return GS.Hidden()[key] == true end
+local function cleanHidden(h)
+    local out = {}
+    if type(h) ~= "table" then return out end
+    for k, v in pairs(h) do if HIDEABLE[k] and v == true then out[k] = true end end
+    for _, k in ipairs(h) do if HIDEABLE[k] then out[k] = true end end
+    return out
+end
+local function applyHidden(h, by, t)
+    local g = GS.Data()
+    g.hide, g.hby, g.ht = h, by, t
+    CC:Fire("SYSTEM", CC.DB().system)   -- the sidebar redraws
+end
+function GS.SetHidden(key, hidden)
+    if GS.InGuild() and not GS.AmGM() then CC.Print("Only the guild master can hide tabs."); return false end
+    if not HIDEABLE[key] then return false end
+    local h = cleanHidden(GS.Hidden())
+    h[key] = hidden and true or nil
+    applyHidden(h, CC.Me(), math.max(time(), (GS.Data().ht or 0) + 1))
+    if GS.InGuild() then
+        local list = {}
+        for k in pairs(h) do list[#list + 1] = k end
+        CC.Send("GH", { h = list, t = GS.Data().ht, by = CC.Me() }, "GUILD")
+    end
+    return true
+end
+
+------------------------------------------------------------------------
 -- soft reserve settings for the guild: SR or SR+, reserves each, and SR+'s bonus per raid and cap
 ------------------------------------------------------------------------
 GS.PLUS_DEFAULT = { on = false, max = 1, step = 10, cap = 50 }
@@ -182,6 +216,16 @@ local function takeOfficers(d, who)
             or ("%s changed the officers: Zugnomics settings are read-only for you now."):format(by))
     end
 end
+-- hidden tabs come from the guild master, or are passed on by an officer
+local function takeHidden(d, who)
+    local by = type(d.by) == "string" and CC.Short(d.by) or who
+    local byRank, whoOff = CC.GuildRank(by), (by == who) or L.IsOfficer(who)
+    if byRank == nil or whoOff == nil then waiting[#waiting + 1] = { d, who, "GH" }; return end
+    if byRank ~= 0 or not whoOff then return end
+    local t = tonumber(d.t) or 0
+    if t <= (GS.Data().ht or 0) then return end
+    applyHidden(cleanHidden(d.h), by, t)
+end
 local function take(d, who)
     if not VALID[d.s] then return end
     local off = L.IsOfficer(who)
@@ -200,6 +244,8 @@ CC:On("COMM", function(kind, d, who, channel)
         takeOfficers(d, who)
     elseif kind == "GX" then
         takePlus(d, who)
+    elseif kind == "GH" then
+        takeHidden(d, who)
     elseif kind == "GQ" then
         local g = GS.Data()
         if g.sys and L.CanEdit() then
@@ -207,6 +253,11 @@ CC:On("COMM", function(kind, d, who, channel)
         end
         if g.plus and g.plus.t and L.CanEdit() then
             C_Timer.After(math.random(5, 40) / 10, function() CC.Send("GX", g.plus, "WHISPER", who) end)
+        end
+        if g.ht and g.hby and L.CanEdit() then
+            local list = {}
+            for k in pairs(g.hide or {}) do list[#list + 1] = k end
+            C_Timer.After(math.random(5, 40) / 10, function() CC.Send("GH", { h = list, t = g.ht, by = g.hby }, "WHISPER", who) end)
         end
         if g.rank and g.oby and L.CanEdit() then
             C_Timer.After(math.random(5, 40) / 10, function() CC.Send("GO", { r = g.rank, a = g.admins or {}, t = g.ot, by = g.oby }, "WHISPER", who) end)
@@ -224,7 +275,9 @@ CC:On("LOGIN", function()
     C_Timer.After(25, function()
         local list = waiting
         waiting = {}
-        for _, x in ipairs(list) do if x[3] == "GO" then takeOfficers(x[1], x[2]) else take(x[1], x[2]) end end
+        for _, x in ipairs(list) do
+            if x[3] == "GO" then takeOfficers(x[1], x[2]) elseif x[3] == "GH" then takeHidden(x[1], x[2]) else take(x[1], x[2]) end
+        end
     end)
     -- a guild master who never set officers: the rank they already use becomes the guild's
     C_Timer.After(40, function()

@@ -112,6 +112,18 @@ local function build(page)
     x.offYou = W.Text(body, 12, "dim"); x.offYou:SetWidth(200); x.offYou:SetJustifyH("RIGHT")
     x.rOffYou = x.off:Row("You", "", x.offYou)
 
+    -- tabs: the guild master hides the ones the guild doesn't use, for everyone
+    x.tabs = W.Card(body, "Tabs", "Hide tabs your guild doesn't use. Hidden for everyone in the guild; only the guild master can change this.")
+    x.tabSw = {}
+    local TAB_LABEL = { signups = { "Sign-ups", "The raid calendar" }, roster = { "Roster", "Gear, talents and raid record" },
+        professions = { "Professions", "Who can make what" }, plan = { "Loot plan", "Priorities, wishlists and reserves" },
+        stats = { "My stats", "Each raider's own page" }, history = { "Loot history", "Every award" } }
+    for _, key in ipairs(GS.HIDEABLE) do
+        local sw = W.Switch(body, function(v) GS.SetHidden(key, not v); page.refresh() end)
+        x.tabSw[key] = sw
+        x.tabs:Row(TAB_LABEL[key][1], TAB_LABEL[key][2], sw)
+    end
+
     local points = W.Card(body, "Points", "Used by the ledger now, and by DKP and EP/GP bidding next.")
     local dkpDecay = W.Stepper(body, 1, 50, 1, function(v) P.dkpDecay = v end, function(v) return v .. "%" end)
     x.rDkpDecay = points:Row("DKP decay", "Taken when an officer runs decay", dkpDecay)
@@ -315,6 +327,9 @@ local function build(page)
         for _, card in ipairs({ council, ml, night, io }) do card:SetShown(not locked) end
         points:SetShown(not locked and cur ~= nil)
         place(x.off, 1)
+        -- only the guild master sees the tabs card (or anyone outside a guild)
+        x.tabs:SetShown(gm or not inGuild)
+        if x.tabs:IsShown() then place(x.tabs, 2) end
         if locked then
             place(answers, 2); place(look, y1 <= y2 and 1 or 2)
         else
@@ -393,6 +408,7 @@ local function build(page)
         x.offNamesT:SetText(#adm > 0 and table.concat(adm, ", ") or (W.Hex("mute") .. "Nobody|r"))
         local me = CC.Ledger.IsOfficer(CC.Me())
         x.offYou:SetText(GSr.AmGM() and (W.Hex("sunset") .. "Guild master|r") or (me and (W.Hex("mint") .. "Officer|r") or (W.Hex("dim") .. "Raider · loot settings are read-only|r")))
+        for key, sw in pairs(x.tabSw) do sw:SetValue(not GSr.IsHidden(key)) end
         dkpDecay:SetValue(P.dkpDecay); epDecay:SetValue(P.epgpDecay)
         baseGP:SetValue(P.baseGP); minEP:SetValue(P.minEP)
         layout()

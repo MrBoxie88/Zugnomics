@@ -6,7 +6,8 @@ local RO = CC.Roster
 -- Professions: who in the guild can make what. Recipes come from everyone's own Zugnomics
 -- (see Core/Professions.lua); a player's own list is also on their Roster panel.
 local function build(page)
-    local pfSearch, pfProf, pfCat = "", nil, nil
+    local pfSearch, pfProf = "", nil
+    local folded = {}   -- categories folded shut
     local head = CC.PageHeader(page, "Professions", "Who in the guild can make what")
     local ask = head:AddRight(W.Button(page, "Ask for recipes", 140, 36, "ghost"))
     W.Tip(ask, "Ask for recipes", "Asks everyone online with Zugnomics for their recipe lists. Players who are offline keep what they shared last time.")
@@ -26,36 +27,40 @@ local function build(page)
         local c = G2.chips[k]
         if c then return c end
         c = W.Button(G2, "", 100, 30, "quiet")
-        c:SetScript("OnClick", function(self) pfProf = self.prof; pfCat = nil; page.refresh() end)
+        c:SetScript("OnClick", function(self) pfProf = self.prof; page.refresh() end)
         G2.chips[k] = c
         return c
     end
-    -- the second row: what kind of thing (Helms, Gloves, Elixirs…), within the profession picked above
-    G2.cats = {}
-    local function catChip(k)
-        local c = G2.cats[k]
-        if c then return c end
-        c = W.Button(G2, "", 100, 26, "quiet")
-        c:SetScript("OnClick", function(self) pfCat = self.cat; page.refresh() end)
-        G2.cats[k] = c
-        return c
-    end
-    G2.cols = W.Columns(G2, { { "Item", nil }, { "Category", 120 }, { "Profession", 150 }, { "Who can make it", 330 } })
+    G2.cols = W.Columns(G2, { { "Item", nil }, { "Profession", 170 }, { "Who can make it", 360 } })
+    G2.cols:SetPoint("TOPLEFT", 0, -88); G2.cols:SetPoint("TOPRIGHT", 0, -88)
     G2.list = W.List(G2, 30, function(row)
         row.line = W.Line(row, "lineSoft"); row.line:SetPoint("BOTTOMLEFT"); row.line:SetPoint("BOTTOMRIGHT")
         row.icon = W.ItemIcon(row, 22); row.icon:EnableMouse(false)
         row.getLink = function(self) return self.data and self.data.i and self.data.i > 0 and select(2, C_Item.GetItemInfo(self.data.i)) end
-        row.cells = { W.Text(row, 12, "text", "bold"), W.Text(row, 11, "sub"), W.Text(row, 11, "dim"), W.Text(row, 12, "sub") }
+        row.cells = { W.Text(row, 12, "text", "bold"), W.Text(row, 11, "dim"), W.Text(row, 12, "sub") }
         for _, c in ipairs(row.cells) do c:SetWordWrap(false) end
-        row:SetScript("OnEnter", function(self) if self.data then PR.Tip(self, self.data, self.data.who) end end)
+        -- a category header row: "▾ Gloves  4"
+        row.hd = W.Text(row, 13, "crown", "bold"); row.hd:SetPoint("LEFT", 8, -2)
+        row.hdBar = row:CreateTexture(nil, "BACKGROUND"); row.hdBar:SetTexture("Interface\\Buttons\\WHITE8x8")
+        row.hdBar:SetPoint("TOPLEFT", 0, -3); row.hdBar:SetPoint("BOTTOMRIGHT", 0, 1); row.hdBar:SetVertexColor(W.Color("raise"))
+        row:SetScript("OnEnter", function(self) if self.data and not self.data.header then PR.Tip(self, self.data, self.data.who) end end)
         row:SetScript("OnLeave", function() GameTooltip:Hide() end)
         row:SetScript("OnClick", function(self)
             local e = self.data
             if not e then return end
+            if e.header then folded[e.cat] = not folded[e.cat] or nil; page.refresh(); return end
             local target = e.firstOnline or e.crafters[1]
             if target and ChatFrame_OpenChat then ChatFrame_OpenChat("/w " .. target .. " ") end
         end)
     end, function(row, e)
+        local isHead = e.header and true or false
+        row.hd:SetShown(isHead); row.hdBar:SetShown(isHead)
+        row.icon:SetShown(not isHead)
+        for _, c in ipairs(row.cells) do c:SetShown(not isHead) end
+        if isHead then
+            row.hd:SetText((folded[e.cat] and "+  " or "–  ") .. e.cat .. "   " .. W.Hex("mute") .. e.n .. "|r")
+            return
+        end
         G2.cols:Layout(row, function(i) return row.cells[i] end)
         row.icon:ClearAllPoints(); row.icon:SetPoint("LEFT", 2, 0)
         local w1 = row.cells[1]:GetWidth() or 300
@@ -67,9 +72,8 @@ local function build(page)
         local q = link and select(2, CC.ItemInfo(link))
         local c = q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
         if c then row.cells[1]:SetTextColor(c.r, c.g, c.b) else row.cells[1]:SetTextColor(W.Color("text")) end
-        row.cells[2]:SetText(e.cat)
-        row.cells[3]:SetText(PR.IconText(e.prof, 16))
-        row.cells[4]:SetText(e.whoText)
+        row.cells[2]:SetText(PR.IconText(e.prof, 16))
+        row.cells[3]:SetText(e.whoText)
     end)
     G2.list:SetPoint("TOPLEFT", G2.cols, "BOTTOMLEFT", 0, -4); G2.list:SetPoint("BOTTOMRIGHT", 0, 22)
     G2.none = W.Text(G2, 12, "mute", "body", "CENTER"); G2.none:SetPoint("TOP", G2.list, "TOP", 0, -40); G2.none:SetWidth(520); G2.none:SetWordWrap(true)
@@ -96,40 +100,12 @@ local function build(page)
             x = x + w + 6
         end
         for k = #items + 1, #G2.chips do G2.chips[k]:Hide() end
-        -- the category chips, counted within the profession picked
-        local catCount = {}
-        for _, e in ipairs(all) do
-            e.name = PR.Name(e)
-            e.cat = PR.Category(e, e.prof)
-            if not pfProf or e.prof == pfProf then catCount[e.cat] = (catCount[e.cat] or 0) + 1 end
-        end
-        if pfCat and not catCount[pfCat] then pfCat = nil end
-        local cats = {}
-        for c in pairs(catCount) do cats[#cats + 1] = c end
-        table.sort(cats)
-        local citems = { { nil, "All kinds" } }
-        for _, c in ipairs(cats) do citems[#citems + 1] = { c, c .. " " .. W.Hex("mute") .. catCount[c] .. "|r" } end
-        local width = math.max(400, G2:GetWidth() or 900)
-        local cx, cy = 0, -82
-        for k, it in ipairs(citems) do
-            local c = catChip(k)
-            c.cat = it[1]
-            c:SetLabel(it[2])
-            local w = math.max(50, c.label:GetStringWidth() + 20)
-            c:SetWidth(w)
-            if cx > 0 and cx + w > width then cx = 0; cy = cy - 32 end   -- wrap onto another line
-            c:ClearAllPoints(); c:SetPoint("TOPLEFT", cx, cy)
-            c:SetOn(pfCat == it[1])
-            c:Show()
-            cx = cx + w + 5
-        end
-        for k = #citems + 1, #G2.cats do G2.cats[k]:Hide() end
-        G2.cols:ClearAllPoints()
-        G2.cols:SetPoint("TOPLEFT", 0, cy - 40); G2.cols:SetPoint("TOPRIGHT", 0, cy - 40)
         -- the results
         local rows, crafterSet = {}, {}
         for _, e in ipairs(all) do
-            if (not pfProf or e.prof == pfProf) and (not pfCat or e.cat == pfCat) then
+            e.name = PR.Name(e)
+            e.cat = PR.Category(e, e.prof)
+            if not pfProf or e.prof == pfProf then
                 if pfSearch == "" or e.name:lower():find(pfSearch, 1, true) or e.cat:lower():find(pfSearch, 1, true) then
                     table.sort(e.crafters, function(a, b)
                         local oa, ob = onlineNow[a] ~= nil, onlineNow[b] ~= nil
@@ -159,7 +135,17 @@ local function build(page)
             if a.cat ~= b.cat then return a.cat < b.cat end
             return a.name < b.name
         end)
-        G2.list:SetData(rows)
+        -- each category gets a header row; a folded one keeps only its header
+        local shown, head = {}, nil
+        for _, e in ipairs(rows) do
+            if not head or head.cat ~= e.cat then
+                head = { header = true, cat = e.cat, n = 0 }
+                shown[#shown + 1] = head
+            end
+            head.n = head.n + 1
+            if not folded[e.cat] or pfSearch ~= "" then shown[#shown + 1] = e end
+        end
+        G2.list:SetData(shown)
         local nCrafters = 0
         for _ in pairs(CC.DB().recipeLists or {}) do nCrafters = nCrafters + 1 end
         G2.none:SetText(#all == 0 and "No recipes yet. Everyone with Zugnomics shares theirs when asked: Ask for updates, top right. Your own show after you open each profession window once."

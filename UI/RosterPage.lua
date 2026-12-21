@@ -7,6 +7,7 @@ local RO = CC.Roster
 local selName
 local filter, search, tab = "online", "", "gear"
 local myProf, mySearch = nil, ""
+local myFolded = {}
 local PR = CC.Professions
 
 local function ago(t)
@@ -521,16 +522,28 @@ local function build(page)
         row.line = W.Line(row, "lineSoft"); row.line:SetPoint("BOTTOMLEFT"); row.line:SetPoint("BOTTOMRIGHT")
         row.icon = W.ItemIcon(row, 22); row.icon:SetPoint("LEFT", 2, 0); row.icon:EnableMouse(false)
         row.getLink = function(self) return self.data and self.data.i and self.data.i > 0 and select(2, C_Item.GetItemInfo(self.data.i)) end
-        row.c = W.Text(row, 11, "dim", "body", "RIGHT"); row.c:SetPoint("RIGHT", -8, 0); row.c:SetWidth(110); row.c:SetWordWrap(false)
-        row.n = W.Text(row, 12, "text", "bold"); row.n:SetPoint("LEFT", row.icon, "RIGHT", 8, 0); row.n:SetPoint("RIGHT", row.c, "LEFT", -8, 0); row.n:SetWordWrap(false)
-        row:SetScript("OnEnter", function(self) if self.data then PR.Tip(self, self.data) end end)
+        row.n = W.Text(row, 12, "text", "bold"); row.n:SetPoint("LEFT", row.icon, "RIGHT", 8, 0); row.n:SetPoint("RIGHT", -8, 0); row.n:SetWordWrap(false)
+        row.hd = W.Text(row, 13, "crown", "bold"); row.hd:SetPoint("LEFT", 8, -2)
+        row.hdBar = row:CreateTexture(nil, "BACKGROUND"); row.hdBar:SetTexture("Interface\\Buttons\\WHITE8x8")
+        row.hdBar:SetPoint("TOPLEFT", 0, -3); row.hdBar:SetPoint("BOTTOMRIGHT", 0, 1); row.hdBar:SetVertexColor(W.Color("raise"))
+        row:SetScript("OnEnter", function(self) if self.data and not self.data.header then PR.Tip(self, self.data) end end)
         row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        row:SetScript("OnClick", function(self)
+            local x = self.data
+            if x and x.header then myFolded[x.cat] = not myFolded[x.cat] or nil; page.refresh() end
+        end)
     end, function(row, x)
+        local isHead = x.header and true or false
+        row.hd:SetShown(isHead); row.hdBar:SetShown(isHead)
+        row.icon:SetShown(not isHead); row.n:SetShown(not isHead)
+        if isHead then
+            row.hd:SetText((myFolded[x.cat] and "+  " or "–  ") .. x.cat .. "   " .. W.Hex("mute") .. x.n .. "|r")
+            return
+        end
         local link = x.i and x.i > 0 and ("item:" .. x.i) or nil
         row.icon:SetItem(link)
         if not link then row.icon.tex:SetTexture(C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(x.s) or 134400) end
         row.n:SetText(PR.Name(x))
-        row.c:SetText(x.cat or "")
         local q = link and select(2, CC.ItemInfo(link))
         local c = q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
         if c then row.n:SetTextColor(c.r, c.g, c.b) else row.n:SetTextColor(W.Color("text")) end
@@ -570,6 +583,19 @@ local function build(page)
             if a.cat ~= b.cat then return a.cat < b.cat end
             return PR.Name(a) < PR.Name(b)
         end)
+        -- a header row per category; a folded one keeps only its header
+        do
+            local shown, head = {}, nil
+            for _, x in ipairs(rows) do
+                if not head or head.cat ~= x.cat then
+                    head = { header = true, cat = x.cat, n = 0 }
+                    shown[#shown + 1] = head
+                end
+                head.n = head.n + 1
+                if not myFolded[x.cat] or mySearch ~= "" then shown[#shown + 1] = x end
+            end
+            rows = shown
+        end
         PF.list:SetData(rows)
         local online = m.online or CC.UnitFor(m.name)
         PF.ask:SetShown(not mine and online and m.p and m.p.src == "addon" and true or false)

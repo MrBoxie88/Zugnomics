@@ -513,7 +513,7 @@ local function build(page)
         b:SetScript("OnClick", function(self) myProf = self.prof; page.refresh() end)
         PF.bars[k] = b
     end
-    PF.find = W.Input(PF, 220, "Search their recipes", nil, function(t) mySearch = (t or ""):lower(); if tab == "profs" then page.refresh() end end)
+    PF.find = W.Input(PF, 220, "Search recipes or kinds", nil, function(t) mySearch = (t or ""):lower(); if tab == "profs" then page.refresh() end end)
     PF.find:SetPoint("TOPLEFT", 0, -56)
     PF.ask = W.Button(PF, "Ask for their recipes", 170, 34, "ghost"); PF.ask:SetPoint("TOPRIGHT", 0, -56)
     PF.ask:SetScript("OnClick", function() if P.sel then PR.Fetch(P.sel.name); CC.Print("Asked " .. P.sel.name .. " for their recipes.") end end)
@@ -521,7 +521,8 @@ local function build(page)
         row.line = W.Line(row, "lineSoft"); row.line:SetPoint("BOTTOMLEFT"); row.line:SetPoint("BOTTOMRIGHT")
         row.icon = W.ItemIcon(row, 22); row.icon:SetPoint("LEFT", 2, 0); row.icon:EnableMouse(false)
         row.getLink = function(self) return self.data and self.data.i and self.data.i > 0 and select(2, C_Item.GetItemInfo(self.data.i)) end
-        row.n = W.Text(row, 12, "text", "bold"); row.n:SetPoint("LEFT", row.icon, "RIGHT", 8, 0); row.n:SetPoint("RIGHT", -8, 0); row.n:SetWordWrap(false)
+        row.c = W.Text(row, 11, "dim", "body", "RIGHT"); row.c:SetPoint("RIGHT", -8, 0); row.c:SetWidth(110); row.c:SetWordWrap(false)
+        row.n = W.Text(row, 12, "text", "bold"); row.n:SetPoint("LEFT", row.icon, "RIGHT", 8, 0); row.n:SetPoint("RIGHT", row.c, "LEFT", -8, 0); row.n:SetWordWrap(false)
         row:SetScript("OnEnter", function(self) if self.data then PR.Tip(self, self.data) end end)
         row:SetScript("OnLeave", function() GameTooltip:Hide() end)
     end, function(row, x)
@@ -529,6 +530,7 @@ local function build(page)
         row.icon:SetItem(link)
         if not link then row.icon.tex:SetTexture(C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(x.s) or 134400) end
         row.n:SetText(PR.Name(x))
+        row.c:SetText(x.cat or "")
         local q = link and select(2, CC.ItemInfo(link))
         local c = q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
         if c then row.n:SetTextColor(c.r, c.g, c.b) else row.n:SetTextColor(W.Color("text")) end
@@ -561,9 +563,13 @@ local function build(page)
         local list = myProf and known[myProf] and known[myProf].list or {}
         local rows = {}
         for _, x in ipairs(list) do
-            if mySearch == "" or PR.Name(x):lower():find(mySearch, 1, true) then rows[#rows + 1] = x end
+            x.cat = PR.Category(x, myProf)
+            if mySearch == "" or PR.Name(x):lower():find(mySearch, 1, true) or x.cat:lower():find(mySearch, 1, true) then rows[#rows + 1] = x end
         end
-        table.sort(rows, function(a, b) return PR.Name(a) < PR.Name(b) end)
+        table.sort(rows, function(a, b)
+            if a.cat ~= b.cat then return a.cat < b.cat end
+            return PR.Name(a) < PR.Name(b)
+        end)
         PF.list:SetData(rows)
         local online = m.online or CC.UnitFor(m.name)
         PF.ask:SetShown(not mine and online and m.p and m.p.src == "addon" and true or false)

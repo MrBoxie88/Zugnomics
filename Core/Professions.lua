@@ -347,3 +347,50 @@ function PR.MySkills()
     end
     return out
 end
+
+------------------------------------------------------------------------
+-- categories: what a recipe makes, by slot (Helms, Gloves…) or by type (Elixirs, Potions…)
+------------------------------------------------------------------------
+local SLOT = {
+    INVTYPE_HEAD = "Helms", INVTYPE_SHOULDER = "Shoulders", INVTYPE_CHEST = "Chest", INVTYPE_ROBE = "Chest",
+    INVTYPE_WAIST = "Belts", INVTYPE_LEGS = "Legs", INVTYPE_FEET = "Boots", INVTYPE_WRIST = "Bracers",
+    INVTYPE_HAND = "Gloves", INVTYPE_CLOAK = "Cloaks", INVTYPE_FINGER = "Rings", INVTYPE_NECK = "Necklaces",
+    INVTYPE_TRINKET = "Trinkets", INVTYPE_SHIELD = "Off-hands", INVTYPE_HOLDABLE = "Off-hands",
+    INVTYPE_BODY = "Shirts", INVTYPE_TABARD = "Tabards", INVTYPE_BAG = "Bags", INVTYPE_QUIVER = "Bags",
+    INVTYPE_WEAPON = "Weapons", INVTYPE_2HWEAPON = "Weapons", INVTYPE_WEAPONMAINHAND = "Weapons",
+    INVTYPE_WEAPONOFFHAND = "Weapons", INVTYPE_RANGED = "Weapons", INVTYPE_RANGEDRIGHT = "Weapons",
+    INVTYPE_THROWN = "Weapons", INVTYPE_AMMO = "Ammo",
+}
+-- consumables mostly come back as plain "Consumable": their names say more
+local BY_NAME = {
+    { "Flask", "Flasks" }, { "Elixir", "Elixirs" }, { "Potion", "Potions" }, { "Draught", "Potions" },
+    { "Bandage", "Bandages" }, { "Scroll", "Scrolls" }, { "Oil", "Oils" }, { "Sharpening", "Stones" },
+    { "Weightstone", "Stones" }, { "Armor Kit", "Armor kits" }, { "Dye", "Dyes" }, { "Rod", "Rods" },
+    { "Wand", "Weapons" }, { "Firework", "Fireworks" }, { "Rocket", "Fireworks" }, { "Bomb", "Explosives" },
+    { "Grenade", "Explosives" }, { "Dynamite", "Explosives" }, { "Charge", "Explosives" },
+}
+local catCache = {}
+function PR.Category(x, prof)
+    local key = (x.i and x.i > 0) and x.i or -x.s
+    if catCache[key] then return catCache[key] end
+    local cat
+    if not x.i or x.i == 0 then
+        cat = prof == "Enchanting" and "Enchants" or "Other"
+    else
+        local ok, _, itemType, subType, equipLoc, _, classID = pcall(C_Item.GetItemInfoInstant, x.i)
+        if ok and itemType then
+            if equipLoc and SLOT[equipLoc] then cat = SLOT[equipLoc] end
+            if not cat then
+                local name = PR.Name(x)
+                for _, b in ipairs(BY_NAME) do if name:find(b[1], 1, true) then cat = b[2]; break end end
+            end
+            if not cat and classID == 0 then
+                cat = (subType and subType ~= "" and subType ~= "Consumable" and subType ~= "Other") and subType or "Consumables"
+            end
+            if not cat then cat = (subType and subType ~= "" and subType ~= "Other" and subType ~= "Junk") and subType or itemType end
+        end
+    end
+    if not cat then return "Other" end       -- item not known yet: try again next time
+    catCache[key] = cat
+    return cat
+end

@@ -422,6 +422,15 @@ local function build(page)
     P.title = W.Text(side, 17, "text", "head"); P.title:SetWordWrap(false)
     P.sub = W.Text(side, 11, "sub"); P.sub:SetWordWrap(false)
     P.note = W.Text(side, 11, "dim"); P.note:SetWordWrap(true); P.note:SetJustifyV("TOP")
+    -- the raid's note can hold links (Discord, a guide): click it to copy
+    P.noteHit = CreateFrame("Button", nil, side)
+    P.noteHit:SetAllPoints(P.note)
+    P.noteHit:SetScript("OnClick", function() local t = P.note:GetText(); if t and t ~= "" then W.CopyBox("Raid note", t, "Ctrl+C to copy") end end)
+    P.noteHit:SetScript("OnEnter", function(self)
+        P.note:SetTextColor(W.Color("text"))
+        GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText("Click to copy the note"); GameTooltip:Show()
+    end)
+    P.noteHit:SetScript("OnLeave", function() P.note:SetTextColor(W.Color("dim")); GameTooltip:Hide() end)
     P.banner = CreateFrame("Frame", nil, side); P.banner:SetHeight(26)
     P.banner.box = W.Box(P.banner, "lagoonDeep", "lagoon", 6)
     P.banner.t = W.Text(P.banner, 11, "lagoonText", "bold"); P.banner.t:SetPoint("LEFT", 8, 0); P.banner.t:SetPoint("RIGHT", -8, 0)
@@ -554,7 +563,7 @@ local function build(page)
         w:Show()
         y = y + (h or 14) + (gap or 6)
     end
-    local all = { P.title, P.sub, P.note, P.banner, P.capAns, P.clash, P.specL, P.spec, P.srL, P.sr, P.noteL, P.noteIn, P.capIn, P.capCount, P.capSb, P.more, P.counts, P.whoB }
+    local all = { P.title, P.sub, P.note, P.noteHit, P.banner, P.capAns, P.clash, P.specL, P.spec, P.srL, P.sr, P.noteL, P.noteIn, P.capIn, P.capCount, P.capSb, P.more, P.counts, P.whoB }
     local function hideAll()
         for _, w in ipairs(all) do w:Hide() end
         for _, b in ipairs(P.tabs) do b:Hide() end
@@ -601,7 +610,12 @@ local function build(page)
         P.title:SetText(e.title); put(P.title, 20, 2)
         P.sub:SetText(("%s · %s · %d-man%s"):format(date("%a %b %d", e.t), CC.Clock(e.t), lu.size, (e.inv or 0) > 0 and (" · invites " .. CC.Clock(e.t - e.inv * 60)) or ""))
         put(P.sub, 14, 4)
-        if e.note then P.note:SetText(e.note); put(P.note, 26, 4) end
+        if e.note then
+            P.note:SetText(e.note)
+            P.note:SetWidth((side:GetWidth() or 310) - 28)
+            put(P.note, math.max(14, math.min(70, math.ceil(P.note:GetStringHeight() or 26))), 4)
+        end
+        P.noteHit:SetShown(e.note ~= nil and e.note ~= "")
         -- where I stand
         local where = lu.where[CC.Me()]
         if past then

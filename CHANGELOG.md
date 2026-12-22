@@ -1,5 +1,10 @@
 # Zugnomics
 
+## 0.13.1
+
+- Raid-Helper names: when you paste an event's JSON and press Read, anyone whose Discord name isn't a character in the guild is listed. Type their character once and it's remembered: the list is shared between officers and used for pastes and the Zugnomics bot
+- Zugnomics bot 1.2.0: night reports are posted as cards with the guild crest, and the bot uses the in-game name list
+- README brought up to date
 ## 0.13.0
 
 - Sign-ups: import a Raid-Helper event by pasting its JSON (Import Raid-Helper, next to Post raid, or /zug raidhelper paste). The raid goes on the calendar with everyone who signed up, their class, role and answer; Raid-Helper's description becomes the raid note. Pasting the same event again updates it

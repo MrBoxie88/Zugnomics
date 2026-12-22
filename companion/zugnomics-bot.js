@@ -21,7 +21,7 @@
 //   node zugnomics-bot.js --test     check the settings, the Raid-Helper key and the bot token
 
 'use strict';
-const VERSION = '1.1.0';   // works with Zugnomics 0.10 and newer (and older versions too)
+const VERSION = '1.2.0';   // works with Zugnomics 0.10 and newer; the in-game name list needs 0.13.1
 const fs = require('fs');
 const path = require('path');
 
@@ -83,6 +83,8 @@ function loadConfig() {
     daysAhead: Number(c.daysAhead) || 14,
     every: Math.max(60, Number(c.everySeconds) || 120),
     names: c.names || {},
+    // night reports as cards (embeds with the crest), or the plain text of 1.1
+    reportStyle: String(c.reportStyle || 'cards').toLowerCase() === 'text' ? 'text' : 'cards',
     botToken: process.env.DISCORD_BOT_TOKEN || real(dc.botToken),
     reportChannel: isId(dc.reportChannelId),
     raidHelperBotId: String(dc.raidHelperBotId || '579155972115660803'),
@@ -216,7 +218,7 @@ function toLua(cfg, events, state) {
       const discord = String(s.name || '').trim();
       if (!discord) continue;
       // the Discord name, or the character it's mapped to in config.json
-      const name = String(cfg.names[discord] || cfg.names[discord.toLowerCase()] || discord).trim();
+      const name = String(cfg.names[discord] || cfg.names[discord.toLowerCase()] || (cfg.gameNames || {})[discord.toLowerCase()] || discord).trim();
       if (seen.has(name.toLowerCase())) continue;
       seen.add(name.toLowerCase());
       const at = Number(s.entryTime || s.timestamp || 0);
@@ -271,6 +273,17 @@ function readSavedString(file, key) {
 function readOutbox(file) {
   const raw = readSavedString(file, 'rhOutbox');
   return raw ? raw.split('\n').filter(Boolean).map((l) => l.split('\t')) : [];
+}
+// the name list officers keep in game (Sign-ups › Import Raid-Helper): { discordLower: character }
+function readGameNames(file) {
+  const raw = readSavedString(file, 'rhNamesOut');
+  const out = {};
+  if (!raw) return out;
+  for (const line of raw.split('\n')) {
+    const [d, c] = line.split('\t');
+    if (d && c && d.length <= 40 && c.length <= 40) out[d.trim().toLowerCase()] = c.trim();
+  }
+  return out;
 }
 // night reports Zugnomics saved: [{ id, t, text }]
 function readReports(file) {
@@ -372,6 +385,7 @@ async function syncOnce(cfg, { dryRun = false } = {}) {
     return;
   }
   if (await pushChanges(cfg, state, events) > 0) events = await listEvents(cfg);   // read back what we changed
+  { const sv = savedVariablesFile(cfg); try { cfg.gameNames = sv ? readGameNames(sv.file) : {}; } catch { cfg.gameNames = {}; } }
   trackGone(cfg, state, events);
   saveState(state);
   const { text, people } = toLua(cfg, events, state);
@@ -423,6 +437,110 @@ function chunks(text) {
   return parts;
 }
 
+// ---- cards: the report as Discord embeds, with the guild crest
+const GOLD = 0xB8913F;
+const PURPLE = 0x8E5BD6;
+const CREST = path.join(HERE, 'crest.png');
+const cut = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
+
+// a Markdown table: { head: [...], rows: [[...]] }
+function readTable(lines) {
+  const rows = lines.filter((l) => !/^\|[\s:|-]+\|$/.test(l)).map((l) => l.replace(/^\||\|$/g, '').split('|').map((c) => c.trim()));
+  return { head: rows[0] || [], rows: rows.slice(1) };
+}
+function sectionText(title, lines) {
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!lines[i].startsWith('|')) { out.push(lines[i]); continue; }
+    const block = [];
+    while (i < lines.length && lines[i].startsWith('|')) block.push(lines[i++]);
+    i--;
+    const t = readTable(block);
+    if (/^loot/i.test(title)) {
+      // one line per item: **Item** → Winner · answer · price  (boss)
+      for (const r of t.rows) {
+        const [item, winner, answer, price, boss] = r;
+        const extra = [answer, price && price !== '—' ? price : ''].filter(Boolean).join(' · ');
+        out.push(`**${item}** → ${winner}${extra ? ' · ' + extra : ''}${boss ? `  _(${boss})_` : ''}`);
+      }
+    } else {
+      const w = [];
+      for (const r of [t.head, ...t.rows]) r.forEach((c, k) => { w[k] = Math.min(18, Math.max(w[k] || 0, c.length)); });
+      const fmt = (r) => r.map((c, k) => (k === 0 ? cut(c, w[k]).padEnd(w[k]) : cut(c, w[k]).padStart(w[k]))).join('  ').trimEnd();
+      out.push('```', fmt(t.head), ...t.rows.map(fmt), '```');
+    }
+  }
+  return out.join('\n').trim();
+}
+// split text into field values of at most 1024 characters, at line breaks, keeping code blocks closed
+function fieldValues(text) {
+  const vals = [];
+  let cur = '';
+  let open = false;
+  for (const line of text.split('\n')) {
+    const add = (cur ? '\n' : '') + line;
+    if ((cur + add).length > 1000) {
+      vals.push(open ? cur + '\n```' : cur);
+      cur = open ? '```\n' + line : line;
+    } else cur += add;
+    if (line.startsWith('```')) open = !open;
+  }
+  if (cur.trim()) vals.push(cur);
+  return vals.length ? vals : ['—'];
+}
+// the report as Discord messages: [{ embeds, files }]
+function toCards(md) {
+  const lines = md.split('\n');
+  let title = 'Night report';
+  let summaryLine = '';
+  let footer = 'Zugnomics';
+  const sections = [];
+  let cur = null;
+  for (const line of lines) {
+    if (/^# /.test(line)) title = line.slice(2).trim();
+    else if (/^## /.test(line)) { cur = { title: line.slice(3).trim(), lines: [] }; sections.push(cur); }
+    else if (/^_Zugnomics .*_$/.test(line.trim())) footer = line.trim().replace(/^_|_$/g, '');
+    else if (cur) cur.lines.push(line);
+    else if (line.trim()) summaryLine += (summaryLine ? '\n' : '') + line.trim();
+  }
+  const embeds = [];
+  let embed = null;
+  let size = 0;
+  const start = (first) => {
+    embed = first
+      ? { color: GOLD, author: { name: 'Zugnomics · Night report' }, title: cut(title, 256), description: cut(summaryLine, 4000) || undefined, thumbnail: { url: 'attachment://crest.png' }, fields: [] }
+      : { color: PURPLE, fields: [] };
+    embeds.push(embed);
+    size = (embed.title || '').length + (embed.description || '').length + 40;
+  };
+  start(true);
+  for (const sec of sections) {
+    const vals = fieldValues(sectionText(sec.title, sec.lines) || '—');
+    vals.forEach((v, k) => {
+      const name = cut(k === 0 ? sec.title : `${sec.title} (more)`, 256);
+      if (embed.fields.length >= 25 || size + v.length + name.length > 5600) start(false);
+      embed.fields.push({ name, value: v, inline: false });
+      size += v.length + name.length;
+    });
+  }
+  const last = embeds[embeds.length - 1];
+  last.footer = { text: footer };
+  last.timestamp = new Date().toISOString();
+  // ten embeds to a message
+  const messages = [];
+  for (let k = 0; k < embeds.length; k += 10) messages.push({ embeds: embeds.slice(k, k + 10) });
+  if (fs.existsSync(CREST)) messages[0].files = [{ attachment: CREST, name: 'crest.png' }];
+  else delete embeds[0].thumbnail;
+  return messages;
+}
+// what to send for a report, in the style config.json asks for
+function reportMessages(cfg, text) {
+  if (cfg.reportStyle !== 'text') {
+    try { return toCards(text); } catch (e) { log('Couldn\'t make the report into cards, posting it as text: ' + e.message); }
+  }
+  return chunks(forDiscord(text)).map((content) => ({ content }));
+}
+
 async function postReports(cfg, state, client) {
   if (!client || !cfg.reportChannel) return;
   const sv = savedVariablesFile(cfg);
@@ -434,7 +552,7 @@ async function postReports(cfg, state, client) {
     if (r.t < Date.now() / 1000 - 3 * 86400) continue;
     try {
       channel = channel || await client.channels.fetch(cfg.reportChannel);
-      const parts = chunks(forDiscord(r.text));
+      const parts = reportMessages(cfg, r.text);
       const ids = [];
       // a newer report for the same night replaces the old messages (or is posted again if
       // someone deleted them)
@@ -443,7 +561,8 @@ async function postReports(cfg, state, client) {
         try {
           for (let k = 0; k < parts.length; k++) {
             const m = await channel.messages.fetch(had.messages[k]);
-            await m.edit({ content: parts[k], allowedMentions: { parse: [] } });
+            // the old message's text or cards are replaced (a card's crest stays as it was)
+            await m.edit({ content: parts[k].content || null, embeds: parts[k].embeds || [], allowedMentions: { parse: [] } });
             ids.push(m.id);
           }
           edited = true;
@@ -452,7 +571,7 @@ async function postReports(cfg, state, client) {
       }
       if (!edited) {
         for (const mid of (had && had.messages) || []) { try { await (await channel.messages.fetch(mid)).delete(); } catch { /* already gone */ } }
-        for (const part of parts) ids.push((await channel.send({ content: part, allowedMentions: { parse: [] } })).id);
+        for (const part of parts) ids.push((await channel.send({ ...part, allowedMentions: { parse: [] } })).id);
         log('Posted the night report to Discord.');
       }
       state.reports[r.id] = { t: r.t, messages: ids };
@@ -532,7 +651,7 @@ async function startBot(getCfg, onSetup, tick) {
       `10-man: ${ch(cfg.posts['10'])} · 20-man: ${ch(cfg.posts['20'])} · Onyxia: ${ch(cfg.posts['40'])}`,
       `Night reports: ${ch(cfg.reportChannel)}`,
       `Raid-Helper key: ${cfg.apiKey ? 'saved' : '_missing_'} · template \`${cfg.templateId}\` · leader <@${cfg.leaderId || '0'}>`,
-      `Names matched: ${Object.keys(cfg.names).filter((k) => k !== 'DiscordName').length}`,
+      `Names matched: ${Object.keys(cfg.names).filter((k) => k !== 'DiscordName').length} here · ${Object.keys(cfg.gameNames || {}).length} from the game`,
       `AddOns folder: \`${cfg.addons || 'not found'}\``,
     ].join('\n');
   }

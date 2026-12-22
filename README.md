@@ -22,13 +22,13 @@ Every system: several items up at once, re-award and refund, tier tokens, auto-p
 
 - **Live session**: every item from a boss at once, with answers, votes, bids, rolls, equipped gear and suggested winners. When the session ends it moves to the Tonight bar, which fills up boss by boss
 - **Loot plan**: every boss's loot with priorities, wishlists, reserves and prices. Search, plus BiS import from That's My BiS and FojjiCore
-- **Sign-ups**: a month calendar. Officers right-click a day to post a raid (several on one day is fine) and can edit its time, size and roles later. Days are colored by your answer, and sign-ups stay open after the raid fills
-- **Roster**: the whole guild, raiders first. Each player's gear as a character sheet, talents, a 3D model, professions, and their raid record (attendance, loot, attunements, notes)
-- **Professions**: who in the guild can make what. Search "Who can make…", filter by profession, hover for materials, click to whisper a crafter who's online
+- **Sign-ups**: a month calendar. Officers right-click a day to post a raid (several on one day is fine) and can edit its time, size and roles later, or import one from Raid-Helper. Days are colored by your answer, sign-ups stay open after the raid fills, and clicking a raid's note copies it
+- **Roster**: the whole guild, raiders first. Each player's gear as a character sheet, talents, professions, and their raid record (attendance, loot, attunements, notes). Your own page shows your 3D character
+- **Professions**: who in the guild can make what, grouped by category (Helms, Gloves, Elixirs, Potions…) under headers you can fold. Search an item or a kind ("gloves"), filter by profession, hover for materials, click to whisper a crafter who's online
 - **Standings** and **Ledger** (point systems): an append-only record of awards, decay and item costs, synced between officers, with forgery protection
 - **Loot history**: every award, searchable, exportable to CSV and Discord
 - **My stats**: your points, standing, attendance, items won and wishlist
-- **Settings**: officers and the GM only. The GM can also add officers by name
+- **Settings**: officers and the GM only. The GM can also add officers by name, and hide tabs the guild doesn't use (Sign-ups, Roster, Professions, Loot plan, My stats, Loot history) for everyone
 
 ## Raid-night tools
 
@@ -45,7 +45,12 @@ The game only shows an addon your recipes while a profession window is open, so 
 
 ## Discord and Raid-Helper
 
-The **Zugnomics bot** in [`companion`](companion) is a Discord bot that runs on an officer's PC. It keeps Raid-Helper events and Zugnomics raid nights in sync both ways (one channel per raid size if you like) and posts the night report. It walks you through setup in Discord when it joins your server. See its README.
+Two ways to bring Raid-Helper sign-ups in:
+
+- **Paste** (no setup): copy an event's JSON from Raid-Helper, then **Sign-ups › Import Raid-Helper** (or `/zug raidhelper paste`), paste and press **Read**, then **Import**. The raid goes on the calendar with everyone's class, role and answer, and Raid-Helper's description becomes its note. Pasting the same event again updates it.
+- **The Zugnomics bot** in [`companion`](companion): a Discord bot that runs on an officer's PC. It keeps Raid-Helper events and Zugnomics raid nights in sync both ways (one channel per raid size if you like) and posts the night report as a card with the guild crest. It walks you through setup in Discord when it joins your server. See its README.
+
+**Names**: Raid-Helper lists people by their Discord name. When you press Read, anyone who isn't a character in the guild is listed: type their character once and it's remembered. The list is shared between officers, and the bot uses it too.
 
 ## Slash commands
 
@@ -82,7 +87,7 @@ Every command works with `/zug` or `/zugnomics`.
 | `/zug kill <boss>` | Save a boss kill the addon missed |
 | `/zug report [hours]` · `/zug report discord` | Night report · send it to the Discord bot |
 | `/zug discord [loot \| signups]` | Copy standings, tonight's loot or sign-ups for Discord |
-| `/zug raidhelper` | Raid-Helper sync status and import |
+| `/zug raidhelper` · `/zug raidhelper paste` | Raid-Helper bot sync status and import · paste an event's JSON |
 | `/zug decay` · `/zug decay now` | Weekly decay status · run it now |
 | `/zug sync <name>` | Pull loot history from an officer |
 | `/zug import` · `/zug backup` | Import a CSV · back up or restore |

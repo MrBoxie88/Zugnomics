@@ -8,7 +8,7 @@ WoW addons can't go online, so the bot is the link: it reads and writes Zugnomic
 
 - **Watches your raid channels.** When Raid-Helper posts, edits or deletes an event there, the bot syncs a few seconds later. `/reload` in game and Zugnomics has the raid night with everyone's sign-up, role and class, shared with the guild.
 - **Posts raid nights from the game.** A raid night you post in Zugnomics goes to Raid-Helper in the channel for its size (10-man, 20-man, Onyxia). Moving, renaming or deleting it in game does the same in Discord. WoW saves Zugnomics' data when you `/reload` or log out; the bot picks it up within a few seconds.
-- **Posts the night report.** When you leave the raid group (or log out) after a raid, Zugnomics saves the report: bosses, loot and attendance. The bot posts it to your reports channel. If you add loot later the same night, it edits the post instead of posting again. `/zug report discord` saves it by hand.
+- **Posts the night report.** When you leave the raid group (or log out) after a raid, Zugnomics saves the report: bosses, loot, points and attendance. The bot posts it to your reports channel as a card with the guild crest: one line per item (who won it, how and for how much), points in a neat table, attendance and bench underneath. If you add loot later the same night, it edits the post instead of posting again. `/zug report discord` saves it by hand. Prefer plain text? Set `"reportStyle": "text"` in `config.json`.
 
 Only an **officer's** game turns Raid-Helper events into raid nights and saves reports, so an officer runs the bot.
 
@@ -23,7 +23,9 @@ You don't edit any files: the bot asks for two things in its window, and the res
    - **Step 1**: pick the channel where Raid-Helper posts 10-man (Barrow Deeps), 20-man (Hyjal Summit) and 40-man (Onyxia's Lair) raids, and the channel for night reports.
    - **Step 2**: paste the Raid-Helper API key. Get it by typing `/apikey` to Raid-Helper in a channel of your server. The bot checks it with Raid-Helper before saving it.
    - Whoever runs the setup becomes the leader on events posted from the game.
-5. **Match names**: Raid-Helper shows Discord names. For anyone whose Discord name isn't their character's: `/zugnomics name member:@Bigdave character:Thorgrim Ironhide` (with the surname if they have one).
+5. **Match names**: Raid-Helper shows Discord names. For anyone whose Discord name isn't their character's, either:
+   - in game: **Sign-ups › Import Raid-Helper**, type the character next to their Discord name. The list is shared between officers and the bot reads it from WoW's saved data after a `/reload`, or
+   - in Discord: `/zugnomics name member:@Bigdave character:Thorgrim Ironhide` (with the surname if they have one). A name set here wins over the in-game list.
 
 `/zugnomics status` shows what the bot is set up to do. Run `/zugnomics setup` again any time to change channels or the key.
 
@@ -56,6 +58,8 @@ Only raid nights **you** posted in game are sent to Discord, so two officers run
 
 ## Updating the bot
 
-Stop the bot (close its window), copy the new `zugnomics-bot.js` and `package.json` over the old ones, and start it again. Keep your `config.json` and `state.json`: they hold your setup and what the bot already posted. The window shows the bot's version when it starts, and `/zugnomics status` in Discord does too.
+Stop the bot (close its window), copy the new `zugnomics-bot.js`, `package.json` and `crest.png` over the old ones, and start it again. Keep your `config.json` and `state.json`: they hold your setup and what the bot already posted. The window shows the bot's version when it starts, and `/zugnomics status` in Discord does too.
+
+**1.2.0** (with Zugnomics 0.13.1): night reports are cards with the guild crest (copy `crest.png` along with the other files). The bot also uses the name list officers keep in game. `"reportStyle": "text"` keeps the old look.
 
 **1.1.0** (with Zugnomics 0.10): raid nights posted in game go to Discord with their invite time and note. Works with older Zugnomics versions as well.

@@ -25,6 +25,7 @@ Built by the guild **Zug** for WoW Forever. Officers pick the guild's loot syste
 
 - **Sign-up calendar**: right-click a day to post a raid. Each day is colored by your answer, and you can sign up even after the raid fills (in case someone doesn't show).
 - Edit a raid's time, size and role makeup after posting it. There can be several raids on the same day.
+- **Import from Raid-Helper**: paste an event's JSON and the raid comes in with everyone who signed up. Discord names that aren't characters are linked once and remembered.
 - **Raid check** popup: gear, enchants and consumables for everyone in the group.
 - Boss assignments, auto-invite, role composition and a bench with an on-time bonus.
 - **Boss kills recorded automatically**. The Tonight bar fills up boss by boss, and the end-of-night report is one click away.
@@ -32,26 +33,27 @@ Built by the guild **Zug** for WoW Forever. Officers pick the guild's loot syste
 
 ## 👥 Roster
 
-- Every guild member's gear in a character sheet, plus talents and a 3D model.
+- Every guild member's gear in a character sheet, plus talents. Your own page shows your 3D character.
 - Raid record: attendance, loot received, attunements and notes.
 - Raiders listed first, then the rest of the guild.
 
-## 🔨 Professions *(new in 0.12.0)*
+## 🔨 Professions
 
 - Search **"Who can make…"** across the whole guild.
 - Filter by profession and see how many crafters each one has.
 - Hover to see the item and its materials. Click to whisper the first crafter who's online.
+- Recipes grouped by category (Helms, Gloves, Elixirs, Potions…) under headers you can fold.
 - Each player's professions, skill and full recipe list are on their Roster panel.
 - Recipes are saved when you open a profession window, or automatically with FojjiCore Professions installed.
 
 ## 🤖 Discord (optional)
 
-- The **Zugnomics bot** links Raid-Helper sign-ups and the addon both ways. Discord setup is done through a wizard when the bot joins your server.
+- The **Zugnomics bot** links Raid-Helper sign-ups and the addon both ways, and posts each night report as a card. Discord setup is done through a wizard when the bot joins your server.
 
 ## ⚙️ Built for guilds
 
 - **First-time setup wizard**: pick a loot system, name your officers, set up Discord.
-- **Only officers and the GM can change settings.** The GM can add officers by name.
+- **Only officers and the GM can change settings.** The GM can add officers by name and hide tabs the guild doesn't use.
 - **Whisper commands** for players who don't run the addon.
 - **Version check** lets everyone know when an update is out.
 - Handles WoW Forever surnames correctly throughout.
@@ -91,7 +93,8 @@ Every command works with `/zug` or `/zugnomics`.
 - `/zug report` : end-of-night report (`/zug report 24` covers the last 24 hours)
 - `/zug report discord` : send the report to the Discord bot
 - `/zug discord [loot | signups]` : copy standings, tonight's loot or sign-ups for Discord
-- `/zug raidhelper` : Raid-Helper sync status and import
+- `/zug raidhelper` : Raid-Helper bot sync status and import
+- `/zug raidhelper paste` : paste a Raid-Helper event's JSON
 - `/zug decay` / `/zug decay now` : weekly decay status, or run it now
 - `/zug sync <name>` : pull loot history from an officer
 - `/zug import` / `/zug backup` : import from a CSV, or back up and restore your data

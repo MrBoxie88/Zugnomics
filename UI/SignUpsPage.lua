@@ -820,49 +820,107 @@ function CC.ShowSignupReminder(list)
 end
 
 ------------------------------------------------------------------------
--- pasting a Raid-Helper event's JSON
+-- pasting a Raid-Helper event's JSON, and the name list (Discord name -> character)
 ------------------------------------------------------------------------
 local rhWin
 function CC.OpenRHImport(onDone)
+    local RH = CC.RaidHelper
     if not rhWin then
-        local f = W.Window("ZugnomicsRHImport", 620, 420)
+        local f = W.Window("ZugnomicsRHImport", 680, 600)
         rhWin = f
         f:SetFrameStrata("DIALOG")
         f:DragBy(f)
         local title = W.Text(f, 19, "text", "head"); title:SetPoint("TOPLEFT", 22, -20); title:SetText("Import from Raid-Helper")
         local help = W.Text(f, 11, "dim"); help:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6); help:SetPoint("RIGHT", -50, 0)
         help:SetWordWrap(true); help:SetJustifyV("TOP")
-        help:SetText("Copy an event's JSON from Raid-Helper and paste it here (Ctrl+V). The raid goes on the calendar with everyone who signed up, their role and their answer. Importing the same event again updates it.")
+        help:SetText("Paste an event's JSON from Raid-Helper (Ctrl+V) and press Read. Anyone whose Discord name isn't a character in the guild is listed below: type their character once and it's remembered, for pastes and the Zugnomics bot alike.")
         local close = W.CloseButton(f); close:SetPoint("TOPRIGHT", -12, -12)
         close:SetScript("OnClick", function() f:Hide() end)
         local field = CreateFrame("Frame", nil, f)
-        field:SetPoint("TOPLEFT", 22, -92); field:SetPoint("BOTTOMRIGHT", -22, 84)
+        field:SetPoint("TOPLEFT", 22, -92); field:SetPoint("TOPRIGHT", -22, -92); field:SetHeight(120)
         W.Box(field, "deep", "border", 8)
         local sf = CreateFrame("ScrollFrame", nil, field, "UIPanelScrollFrameTemplate")
         sf:SetPoint("TOPLEFT", 10, -10); sf:SetPoint("BOTTOMRIGHT", -28, 10)
         local e = CreateFrame("EditBox", nil, sf)
         e:SetMultiLine(true); e:SetAutoFocus(false); e:SetMaxLetters(0)
-        e:SetFont(W.Font("mono"), 11, ""); e:SetTextColor(W.Color("sub")); e:SetWidth(540)
+        e:SetFont(W.Font("mono"), 11, ""); e:SetTextColor(W.Color("sub")); e:SetWidth(590)
         e:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
         sf:SetScrollChild(e)
         field:EnableMouse(true); field:SetScript("OnMouseDown", function() e:SetFocus() end)
         f.edit = e
-        f.status = W.Text(f, 12, "dim"); f.status:SetPoint("BOTTOMLEFT", 22, 30); f.status:SetPoint("RIGHT", -200, 0)
+
+        -- the name list
+        f.namesT = W.Text(f, 13, "text", "bold"); f.namesT:SetPoint("TOPLEFT", field, "BOTTOMLEFT", 0, -16)
+        f.namesT:SetText("Names")
+        f.namesS = W.Text(f, 11, "mute"); f.namesS:SetPoint("LEFT", f.namesT, "RIGHT", 10, 0); f.namesS:SetPoint("RIGHT", f, "RIGHT", -22, 0)
+        f.namesS:SetWordWrap(false)
+        f.list = W.List(f, 36, function(row)
+            row.line = W.Line(row, "lineSoft"); row.line:SetPoint("BOTTOMLEFT"); row.line:SetPoint("BOTTOMRIGHT")
+            row.d = W.Text(row, 12, "text", "bold"); row.d:SetPoint("LEFT", 8, 0); row.d:SetWidth(220); row.d:SetWordWrap(false)
+            row.arrow = W.Text(row, 12, "mute"); row.arrow:SetPoint("LEFT", 236, 0); row.arrow:SetText("is")
+            row.c = W.Input(row, 220, "Their character", function(t) if row.data then RH.Link(row.data.d, t) end end)
+            row.c:SetPoint("LEFT", 262, 0); row.c:SetHeight(28)
+            row.state = W.Text(row, 11, "mute", "body", "RIGHT"); row.state:SetPoint("RIGHT", -8, 0); row.state:SetWidth(120)
+        end, function(row, x)
+            row.d:SetText(x.d)
+            local linked = RH.Linked(x.d)
+            row.c:SetValue(linked or "")
+            if linked then row.state:SetText(W.Hex("mint") .. "linked|r")
+            elseif x.unknown then row.state:SetText(W.Hex("coral") .. "not in the guild|r")
+            else row.state:SetText("") end
+        end)
+        f.list:SetPoint("TOPLEFT", f.namesT, "BOTTOMLEFT", 0, -8); f.list:SetPoint("BOTTOMRIGHT", -22, 84)
+        f.none = W.Text(f, 11, "mute", "body", "CENTER"); f.none:SetPoint("TOP", f.list, "TOP", 0, -30); f.none:SetWidth(560); f.none:SetWordWrap(true)
+
+        f.status = W.Text(f, 12, "dim"); f.status:SetPoint("BOTTOMLEFT", 22, 30); f.status:SetPoint("RIGHT", -330, 0)
         f.status:SetWordWrap(true)
         f.go = W.Button(f, "Import", 150, 40, "primary")
         f.go:SetPoint("BOTTOMRIGHT", -22, 22)
+        f.read = W.Button(f, "Read", 110, 40, "ghost")
+        f.read:SetPoint("RIGHT", f.go, "LEFT", -8, 0)
+        f.unknown = {}
+
+        function f.fill()
+            local rows, seen = {}, {}
+            for _, n in ipairs(f.unknown) do
+                if not seen[n:lower()] then seen[n:lower()] = true; rows[#rows + 1] = { d = n, unknown = not RH.Linked(n) } end
+            end
+            local saved = {}
+            for d in pairs(RH.Names()) do if not seen[d:lower()] then saved[#saved + 1] = d end end
+            table.sort(saved, function(a, b) return a:lower() < b:lower() end)
+            for _, d in ipairs(saved) do rows[#rows + 1] = { d = d } end
+            f.list:SetData(rows)
+            local left = 0
+            for _, x in ipairs(rows) do if x.unknown then left = left + 1 end end
+            f.namesS:SetText(left > 0 and (left .. " to link · leave a name empty to import it as it is") or "Discord names linked to characters")
+            f.none:SetText(#rows == 0 and "Nobody to link yet. Press Read after pasting, and anyone not in the guild shows up here." or "")
+        end
+        f.read:SetScript("OnClick", function()
+            local list, unknown = RH.PreviewJSON(e:GetText())
+            if not list then f.status:SetText(W.Hex("coral") .. tostring(unknown) .. "|r"); return end
+            f.unknown = unknown
+            local n = 0
+            for _, ev in ipairs(list) do n = n + #ev.signups end
+            f.status:SetText(("%s · %d sign-up%s%s"):format(#list == 1 and list[1].title or (#list .. " events"), n, n == 1 and "" or "s",
+                #unknown > 0 and (" · " .. #unknown .. " not in the guild") or " · everyone found"))
+            f.fill()
+        end)
         f.go:SetScript("OnClick", function()
-            local list, nights, people = CC.RaidHelper.ImportJSON(e:GetText())
+            local list, nights, people = RH.ImportJSON(e:GetText())
             if not list then f.status:SetText(W.Hex("coral") .. tostring(nights) .. "|r"); return end
             local first = list[1]
             f.status:SetText(W.Hex("mint") .. ("%s · %d new raid night%s, %d sign-up%s added or updated."):format(
                 #list == 1 and first.title or (#list .. " events"), nights or 0, nights == 1 and "" or "s", people or 0, people == 1 and "" or "s") .. "|r")
             e:SetText("")
+            f.unknown = {}
+            f.fill()
             if f.onDone then f.onDone(list) end
         end)
+        CC:On("RHNAMES", function() if f:IsShown() then f.fill() end end)
     end
     rhWin.onDone = onDone
     rhWin.status:SetText("")
+    rhWin.fill()
     rhWin:Show()
     rhWin.edit:SetFocus()
 end

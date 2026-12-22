@@ -28,6 +28,75 @@ local function nightFor(id)
     for _, e in pairs(CC.SignUps.Data()) do if e.rh == id and not e.del then return e end end
 end
 
+------------------------------------------------------------------------
+-- the name list: Discord names that aren't the character's name, linked by an officer.
+-- Shared between officers, used for pasted JSON and the Zugnomics bot alike.
+------------------------------------------------------------------------
+local function namesDB()
+    local d = CC.DB()
+    d.rhNames = d.rhNames or { m = {}, t = 0 }
+    return d.rhNames
+end
+function RH.Names() return namesDB().m end
+-- the character a Discord name is linked to (case doesn't matter)
+function RH.Linked(discord)
+    if type(discord) ~= "string" then return nil end
+    local m, low = RH.Names(), discord:lower()
+    if m[discord] then return m[discord] end
+    for k, v in pairs(m) do if k:lower() == low then return v end end
+end
+-- the list, written where the Zugnomics bot reads it (one "Discord\tCharacter" per line)
+local function saveForBot()
+    local out = {}
+    for k, v in pairs(RH.Names()) do out[#out + 1] = (k:gsub("[%c]", " ")) .. "\t" .. (v:gsub("[%c]", " ")) end
+    table.sort(out)
+    CC.DB().rhNamesOut = table.concat(out, "\n")
+end
+local function shareNames()
+    if L.CanEdit() and IsInGuild and IsInGuild() then CC.Send("RN", { m = RH.Names(), t = namesDB().t }, "GUILD") end
+end
+function RH.Link(discord, character)
+    if not L.CanEdit() then CC.Print("Only officers can link names."); return false end
+    discord = type(discord) == "string" and CC.Trim(discord):sub(1, 40) or ""
+    if discord == "" then return false end
+    character = type(character) == "string" and CC.Trim(character):sub(1, 40) or ""
+    if character:lower() == discord:lower() then character = "" end
+    if (RH.Linked(discord) or "") == character then return true end   -- nothing changed
+    local m = RH.Names()
+    for k in pairs(m) do if k:lower() == discord:lower() then m[k] = nil end end
+    if character ~= "" and character:lower() ~= discord:lower() then m[discord] = character end
+    local db = namesDB()
+    db.t = math.max(time(), (db.t or 0) + 1)
+    saveForBot()
+    shareNames()
+    CC:Fire("RHNAMES")
+    return true
+end
+CC:On("COMM", function(kind, d, who)
+    if kind ~= "RN" or who == CC.Me() or type(d) ~= "table" or type(d.m) ~= "table" then return end
+    if not L.IsOfficer(who) then return end
+    local t = tonumber(d.t) or 0
+    local db = namesDB()
+    if t <= (db.t or 0) then return end
+    local m, n = {}, 0
+    for k, v in pairs(d.m) do
+        if type(k) == "string" and type(v) == "string" and #k <= 40 and #v <= 40 and n < 300 then m[k] = v; n = n + 1 end
+    end
+    db.m, db.t = m, t
+    saveForBot()
+    CC:Fire("RHNAMES")
+end)
+-- officers pass the list on to each other after logging in
+CC:On("LOGIN", function()
+    C_Timer.After(40 + math.random(0, 20), function() if next(RH.Names()) then shareNames() end end)
+end)
+
+-- is this someone in the guild (or linked to someone)?
+function RH.Known(name)
+    if RH.Linked(name) then return true end
+    return CC.GuildRank(CC.Short(name)) ~= nil
+end
+
 local importFrom
 function RH.Import(quiet)
     local data = RH.Data()
@@ -72,7 +141,11 @@ function importFrom(data, quiet, fromBot)
             end
             if e and type(ev.signups) == "table" then
                 for _, s in ipairs(ev.signups) do
-                    local name = type(s.n) == "string" and CC.Short(s.n) or nil
+                    local name = type(s.n) == "string" and (RH.Linked(s.n) or CC.Short(s.n)) or nil
+                    -- linked after an earlier import: the answer under the Discord name steps aside
+                    if name and name ~= s.n and e.ans and e.ans[s.n] and e.ans[s.n].n == "Raid-Helper" and e.ans[s.n].s ~= "absent" then
+                        SU.AnswerFor(e.id, s.n, "absent", nil, nil, "Raid-Helper")
+                    end
                     local status = VALID[s.s] and s.s or "coming"
                     if name and #name <= 40 then
                         local have = e.ans and e.ans[name]
@@ -213,9 +286,8 @@ local function toEvent(ev)
     return out
 end
 
--- the JSON may be one event, a list of them, or wrapped ({ "postedEvents": [...] } and the like)
-function RH.ImportJSON(text)
-    if not L.CanEdit() then return nil, "Only officers can import raids." end
+-- read pasted JSON without importing: { events, unknown = { Discord names not in the guild } }
+local function readJSON(text)
     if type(text) ~= "string" or not text:find("[%[{]") then return nil, "Paste Raid-Helper's JSON first." end
     local v, err = parseJSON(text)
     if not v then return nil, "That isn't JSON Raid-Helper wrote (" .. tostring(err) .. ")." end
@@ -229,6 +301,26 @@ function RH.ImportJSON(text)
         end
     end
     if #list == 0 then return nil, "No Raid-Helper event in that JSON (it needs an id and a start time)." end
+    return list
+end
+function RH.PreviewJSON(text)
+    local list, err = readJSON(text)
+    if not list then return nil, err end
+    local unknown, seen = {}, {}
+    for _, ev in ipairs(list) do
+        for _, su in ipairs(ev.signups) do
+            if not seen[su.n:lower()] and not RH.Known(su.n) then seen[su.n:lower()] = true; unknown[#unknown + 1] = su.n end
+        end
+    end
+    table.sort(unknown, function(a, b) return a:lower() < b:lower() end)
+    return list, unknown
+end
+
+-- the JSON may be one event, a list of them, or wrapped ({ "postedEvents": [...] } and the like)
+function RH.ImportJSON(text)
+    if not L.CanEdit() then return nil, "Only officers can import raids." end
+    local list, err = readJSON(text)
+    if not list then return nil, err end
     local total, nights, people = importFrom({ events = list, at = time() }, false, false)
     return list, nights, people
 end

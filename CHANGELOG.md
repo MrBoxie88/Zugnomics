@@ -1,5 +1,12 @@
 # Zugnomics
 
+## 0.13.0
+
+- Sign-ups: import a Raid-Helper event by pasting its JSON (Import Raid-Helper, next to Post raid, or /zug raidhelper paste). The raid goes on the calendar with everyone who signed up, their class, role and answer; Raid-Helper's description becomes the raid note. Pasting the same event again updates it
+- Settings › Tabs: the guild master can hide Sign-ups, Roster, Professions, Loot plan, My stats and Loot history for the whole guild
+- Professions: recipes are grouped under category headers (Helms, Gloves, Elixirs, Potions…) on the Professions page and each player's Professions tab. Click a header to fold it; searching a category ("gloves") finds it
+- Sign-ups: click a raid's note to copy it, and long notes get room to show
+- Roster: the 3D character shows on your own page only (the game can't draw players it can't see)
 ## 0.12.1
 
 - Windows: the Zugnomics window, Raid check and Boss assignments now share the game's window layer, so clicking your bags, character sheet or another window brings it to the front. Popups (loot vote, ready check, prompts) still stay on top

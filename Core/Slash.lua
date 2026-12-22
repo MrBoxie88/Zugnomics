@@ -110,8 +110,12 @@ SlashCmdList.ZUGNOMICS = function(msg)
                 CC.RankName(GS.OfficerRank() or CC.Ledger.Settings().officerRank or 1), #adm > 0 and (", plus " .. table.concat(adm, ", ")) or ""))
         end
     elseif cmd == "raidhelper" or cmd == "rh" then
-        CC.Print(CC.RaidHelper.Status() .. ".")
-        CC.RaidHelper.Import()
+        if rest:lower() == "paste" or rest:lower() == "json" then
+            if CC.OpenRHImport then CC.OpenRHImport() end
+        else
+            CC.Print(CC.RaidHelper.Status() .. ". Paste an event's JSON instead: /zug raidhelper paste")
+            CC.RaidHelper.Import()
+        end
     elseif cmd == "setup" or cmd == "wizard" then
         CC.OpenWizard()
     elseif cmd == "assign" or cmd == "assignments" then

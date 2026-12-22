@@ -28,9 +28,13 @@ local function nightFor(id)
     for _, e in pairs(CC.SignUps.Data()) do if e.rh == id and not e.del then return e end end
 end
 
+local importFrom
 function RH.Import(quiet)
     local data = RH.Data()
     if not data then if not quiet then CC.Print("No Raid-Helper sync yet. Run the Zugnomics bot on your PC, then /reload.") end return 0 end
+    return importFrom(data, quiet, true)
+end
+function importFrom(data, quiet, fromBot)
     if not L.CanEdit() then
         if not quiet then CC.Print("Raid-Helper events are brought in by an officer's client.") end
         return 0
@@ -57,10 +61,11 @@ function RH.Import(quiet)
         if id and t and t > time() - 12 * 3600 then
             local title = type(ev.title) == "string" and CC.Trim(ev.title):sub(1, 60) or "Raid"
             local e = nightFor(id)
+            local note = type(ev.note) == "string" and ev.note ~= "" and ev.note or nil
             if not e then
                 -- the size from the raid's name, else from the Discord channel it's in
                 local sz = tonumber(ev.sz)
-                e = SU.Post(title, t, nil, nil, sizeFor(title) or ((sz and sz >= 5 and sz <= 40) and sz or nil))
+                e = SU.Post(title, t, note, nil, sizeFor(title) or ((sz and sz >= 5 and sz <= 40) and sz or nil))
                 if e then e.rh = id; SU.Edit(e.id, title, t, nil, e.sz); nights = nights + 1 end
             elseif e.t ~= t or e.title ~= title then
                 SU.Edit(e.id, title, t, nil, e.sz)   -- moved or renamed in Discord
@@ -85,11 +90,147 @@ function RH.Import(quiet)
             end
         end
     end
-    CC.DB().rhImported = data.at
+    if fromBot then CC.DB().rhImported = data.at end
     if not quiet or nights > 0 or people > 0 then
-        CC.Print(("Raid-Helper: %d new raid night%s, %d sign-up%s updated (synced %s)."):format(nights, nights == 1 and "" or "s", people, people == 1 and "" or "s", date("%H:%M", data.at)))
+        CC.Print(("Raid-Helper: %d new raid night%s, %d sign-up%s updated%s."):format(nights, nights == 1 and "" or "s", people, people == 1 and "" or "s",
+            fromBot and (" (synced " .. date("%H:%M", data.at) .. ")") or ""))
     end
-    return nights + people
+    return nights + people, nights, people
+end
+
+------------------------------------------------------------------------
+-- pasting Raid-Helper's own JSON (an event's JSON export), no bot needed
+------------------------------------------------------------------------
+-- a small JSON reader: objects, arrays, strings, numbers, true/false/null
+local function parseJSON(text)
+    local pos, len = 1, #text
+    local function skip() pos = text:find("[^ \t\r\n]", pos) or len + 1 end
+    local value
+    local function str()
+        local out, i = {}, pos + 1
+        while i <= len do
+            local c = text:sub(i, i)
+            if c == '"' then pos = i + 1; return table.concat(out) end
+            if c == "\\" then
+                local n = text:sub(i + 1, i + 1)
+                if n == "u" then
+                    local code = tonumber(text:sub(i + 2, i + 5), 16) or 63
+                    if code < 128 then out[#out + 1] = string.char(code)
+                    elseif code < 2048 then out[#out + 1] = string.char(192 + math.floor(code / 64), 128 + code % 64)
+                    else out[#out + 1] = string.char(224 + math.floor(code / 4096), 128 + math.floor(code / 64) % 64, 128 + code % 64) end
+                    i = i + 6
+                else
+                    out[#out + 1] = ({ n = "\n", t = " ", r = "", b = "", f = "" })[n] or n
+                    i = i + 2
+                end
+            else
+                local j = text:find('["\\]', i) or len + 1
+                out[#out + 1] = text:sub(i, j - 1)
+                i = j
+            end
+        end
+        error("a string never ends")
+    end
+    function value(depth)
+        if depth > 20 then error("nested too deep") end
+        skip()
+        local c = text:sub(pos, pos)
+        if c == "{" then
+            local t = {}
+            pos = pos + 1; skip()
+            if text:sub(pos, pos) == "}" then pos = pos + 1; return t end
+            while true do
+                skip()
+                if text:sub(pos, pos) ~= '"' then error("expected a name at " .. pos) end
+                local k = str(); skip()
+                if text:sub(pos, pos) ~= ":" then error("expected : at " .. pos) end
+                pos = pos + 1
+                t[k] = value(depth + 1); skip()
+                local d = text:sub(pos, pos); pos = pos + 1
+                if d == "}" then return t end
+                if d ~= "," then error("expected , or } at " .. (pos - 1)) end
+            end
+        elseif c == "[" then
+            local t = {}
+            pos = pos + 1; skip()
+            if text:sub(pos, pos) == "]" then pos = pos + 1; return t end
+            while true do
+                t[#t + 1] = value(depth + 1); skip()
+                local d = text:sub(pos, pos); pos = pos + 1
+                if d == "]" then return t end
+                if d ~= "," then error("expected , or ] at " .. (pos - 1)) end
+            end
+        elseif c == '"' then return str()
+        elseif text:sub(pos, pos + 3) == "true" then pos = pos + 4; return true
+        elseif text:sub(pos, pos + 4) == "false" then pos = pos + 5; return false
+        elseif text:sub(pos, pos + 3) == "null" then pos = pos + 4; return nil
+        else
+            local num = text:match("^-?%d+%.?%d*[eE]?[-+]?%d*", pos)
+            if not num or num == "" then error("unexpected '" .. c .. "' at " .. pos) end
+            pos = pos + #num
+            return tonumber(num)
+        end
+    end
+    local ok, v = pcall(value, 0)
+    if not ok then return nil, tostring(v):gsub("^.-:%d+: ", "") end
+    return v
+end
+RH.ParseJSON = parseJSON
+
+-- the same reading of a sign-up as the Zugnomics bot's
+local STATUS_CLASSES = { absence = "absent", absent = "absent", late = "late", tentative = "tentative", bench = "bench" }
+local CLASSES = { warrior = 1, paladin = 1, hunter = 1, rogue = 1, priest = 1, shaman = 1, mage = 1, warlock = 1, druid = 1, deathknight = 1 }
+local function roleOf(su)
+    local r = ((su.roleName or "") .. " " .. (su.specName or "")):lower()
+    if r:find("tank") or r:find("protection") or r:find("guardian") or r:find("blood") then return "tank" end
+    if r:find("heal") or r:find("holy") or r:find("restoration") or r:find("discipline") then return "healer" end
+    return "dps"
+end
+local function toEvent(ev)
+    if type(ev) ~= "table" then return nil end
+    local t = tonumber(ev.startTime) or tonumber(ev.unixtime) or tonumber(ev.date)
+    if t and t > 1e11 then t = math.floor(t / 1000) end          -- milliseconds
+    if not t and type(ev.date) == "string" and type(ev.time) == "string" then
+        local d, m, y = ev.date:match("^(%d+)%-(%d+)%-(%d+)$")
+        local hh, mm = ev.time:match("^(%d+):(%d+)")
+        if d and hh then t = time({ year = tonumber(y), month = tonumber(m), day = tonumber(d), hour = tonumber(hh), min = tonumber(mm) }) end
+    end
+    local id = ev.id or ev.eventId or ev.messageId
+    if not (id and t) then return nil end
+    local out = { id = tostring(id):sub(1, 40), t = t, title = type(ev.title) == "string" and ev.title or "Raid", signups = {} }
+    if type(ev.description) == "string" then out.note = CC.Trim(ev.description:gsub("[%c]", " ")):sub(1, 200) end
+    local seen = {}
+    for _, su in ipairs(type(ev.signUps) == "table" and ev.signUps or type(ev.signups) == "table" and ev.signups or {}) do
+        local name = type(su) == "table" and type(su.name) == "string" and CC.Trim(su.name) or nil
+        if name and name ~= "" and not seen[name:lower()] then
+            seen[name:lower()] = true
+            local cls = tostring(su.className or ""):lower()
+            local status = STATUS_CLASSES[CC.Trim(cls)] or (tostring(su.status or ""):lower() == "queued" and "bench") or "coming"
+            local c = cls:gsub("[^a-z]", "")
+            out.signups[#out.signups + 1] = { n = name, s = status, r = roleOf(su), c = CLASSES[c] and c:upper() or nil, at = tonumber(su.entryTime) }
+        end
+    end
+    return out
+end
+
+-- the JSON may be one event, a list of them, or wrapped ({ "postedEvents": [...] } and the like)
+function RH.ImportJSON(text)
+    if not L.CanEdit() then return nil, "Only officers can import raids." end
+    if type(text) ~= "string" or not text:find("[%[{]") then return nil, "Paste Raid-Helper's JSON first." end
+    local v, err = parseJSON(text)
+    if not v then return nil, "That isn't JSON Raid-Helper wrote (" .. tostring(err) .. ")." end
+    local list = {}
+    local function add(x) local e = toEvent(x); if e then list[#list + 1] = e end end
+    if type(v) == "table" and (v.signUps or v.startTime or v.title) then add(v)
+    elseif type(v) == "table" and #v > 0 then for _, x in ipairs(v) do add(x) end
+    elseif type(v) == "table" then
+        for _, k in ipairs({ "postedEvents", "events", "data" }) do
+            if type(v[k]) == "table" then for _, x in ipairs(v[k]) do add(x) end end
+        end
+    end
+    if #list == 0 then return nil, "No Raid-Helper event in that JSON (it needs an id and a start time)." end
+    local total, nights, people = importFrom({ events = list, at = time() }, false, false)
+    return list, nights, people
 end
 
 function RH.Status()

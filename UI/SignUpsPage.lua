@@ -262,6 +262,15 @@ local function build(page)
         CC.OpenPostRaid(nil, d, function(e) local t = date("*t", e.t); selDay, selId = { t.year, t.month, t.day }, e.id; refresh() end)
     end)
 
+    local rhBtn = head:AddRight(W.Button(page, "Import Raid-Helper", 160, 36, "ghost"), 8)
+    W.Tip(rhBtn, "Import Raid-Helper", "Paste an event's JSON from Raid-Helper: the raid goes on the calendar with everyone who signed up.")
+    rhBtn:SetScript("OnClick", function() CC.OpenRHImport(function(list)
+        local t = list and list[1] and date("*t", list[1].t)
+        if t then selDay = { t.year, t.month, t.day }; view.y, view.m = t.year, t.month end
+        refresh()
+    end) end)
+    page.rhBtn = rhBtn
+
     local y0, m0 = todayParts()
     view.y, view.m = y0, m0
 
@@ -731,6 +740,7 @@ local function build(page)
     refresh = function()
         if not page:IsVisible() then return end
         post:SetShown(L.CanEdit())
+        rhBtn:SetShown(L.CanEdit())
         month:SetText(MONTHS[view.m] .. " " .. view.y)
         layoutCal()
         -- Monday first
@@ -807,4 +817,52 @@ function CC.ShowSignupReminder(list)
     f.first = list[1] and list[1].id
     f:SetHeight(60 + n * 38 + 56)
     f:Show()
+end
+
+------------------------------------------------------------------------
+-- pasting a Raid-Helper event's JSON
+------------------------------------------------------------------------
+local rhWin
+function CC.OpenRHImport(onDone)
+    if not rhWin then
+        local f = W.Window("ZugnomicsRHImport", 620, 420)
+        rhWin = f
+        f:SetFrameStrata("DIALOG")
+        f:DragBy(f)
+        local title = W.Text(f, 19, "text", "head"); title:SetPoint("TOPLEFT", 22, -20); title:SetText("Import from Raid-Helper")
+        local help = W.Text(f, 11, "dim"); help:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6); help:SetPoint("RIGHT", -50, 0)
+        help:SetWordWrap(true); help:SetJustifyV("TOP")
+        help:SetText("Copy an event's JSON from Raid-Helper and paste it here (Ctrl+V). The raid goes on the calendar with everyone who signed up, their role and their answer. Importing the same event again updates it.")
+        local close = W.CloseButton(f); close:SetPoint("TOPRIGHT", -12, -12)
+        close:SetScript("OnClick", function() f:Hide() end)
+        local field = CreateFrame("Frame", nil, f)
+        field:SetPoint("TOPLEFT", 22, -92); field:SetPoint("BOTTOMRIGHT", -22, 84)
+        W.Box(field, "deep", "border", 8)
+        local sf = CreateFrame("ScrollFrame", nil, field, "UIPanelScrollFrameTemplate")
+        sf:SetPoint("TOPLEFT", 10, -10); sf:SetPoint("BOTTOMRIGHT", -28, 10)
+        local e = CreateFrame("EditBox", nil, sf)
+        e:SetMultiLine(true); e:SetAutoFocus(false); e:SetMaxLetters(0)
+        e:SetFont(W.Font("mono"), 11, ""); e:SetTextColor(W.Color("sub")); e:SetWidth(540)
+        e:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+        sf:SetScrollChild(e)
+        field:EnableMouse(true); field:SetScript("OnMouseDown", function() e:SetFocus() end)
+        f.edit = e
+        f.status = W.Text(f, 12, "dim"); f.status:SetPoint("BOTTOMLEFT", 22, 30); f.status:SetPoint("RIGHT", -200, 0)
+        f.status:SetWordWrap(true)
+        f.go = W.Button(f, "Import", 150, 40, "primary")
+        f.go:SetPoint("BOTTOMRIGHT", -22, 22)
+        f.go:SetScript("OnClick", function()
+            local list, nights, people = CC.RaidHelper.ImportJSON(e:GetText())
+            if not list then f.status:SetText(W.Hex("coral") .. tostring(nights) .. "|r"); return end
+            local first = list[1]
+            f.status:SetText(W.Hex("mint") .. ("%s · %d new raid night%s, %d sign-up%s added or updated."):format(
+                #list == 1 and first.title or (#list .. " events"), nights or 0, nights == 1 and "" or "s", people or 0, people == 1 and "" or "s") .. "|r")
+            e:SetText("")
+            if f.onDone then f.onDone(list) end
+        end)
+    end
+    rhWin.onDone = onDone
+    rhWin.status:SetText("")
+    rhWin:Show()
+    rhWin.edit:SetFocus()
 end

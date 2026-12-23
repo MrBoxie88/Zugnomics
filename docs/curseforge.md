@@ -6,7 +6,7 @@
 
 Built by the guild **Zug** for WoW Forever. Officers pick the guild's loot system once; everyone follows it, and tabs the system doesn't use disappear.
 
-> ✨ **New in 0.13** · Import raids from **Raid-Helper** by pasting their JSON · The GM can **hide tabs** the guild doesn't use · Professions grouped by **category** · Night reports posted to Discord as **cards**
+> ✨ **New in 0.14** · **Suicide Kings**, one list per raid · **Hard reserves** · Officer-only **item notes** · plus everything from 0.13: Raid-Helper import, hidden tabs, profession categories
 
 ---
 
@@ -19,6 +19,9 @@ Every item from a boss goes up at once. Raiders answer, the council votes or pla
 - ⚖️ **EP/GP**: EP for attendance and boss kills, GP per item, decay
 - 🤝 **Council + points**: the council votes with points shown on every row
 - 🎲 **Soft reserve** with **SR+**, and softres.it import
+- 👑 **Suicide Kings**: one list per raid. Highest on the list wins and drops to the bottom; players who aren't there keep their spot
+- 📌 **Hard reserves**: an item meant for one player, shown to all and suggested first, still voted
+- 📣 Awards announced in raid chat
 - Re-award and refund, tier tokens, auto-pass and trade timers
 
 ## ![](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/images/plan.png) Loot plan
@@ -26,6 +29,7 @@ Every item from a boss goes up at once. Raiders answer, the council votes or pla
 - Wishlists and priority lists, with **BiS import** from That's My BiS and FojjiCore
 - What drops from each boss, and who has it reserved tonight
 - Search every raid's loot
+- 📝 Officer notes on items ("tanks first"), seen only by officers, also when the item drops
 
 ## ![](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/images/signups.png) Sign-ups and raid night
 

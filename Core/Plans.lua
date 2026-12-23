@@ -155,6 +155,77 @@ function PL.PrioRank(item, name)
     for k, n in ipairs(PL.Prio(item)) do if n:lower() == (name or ""):lower() then return k end end
 end
 function PL.TMBWish(item) return PL.Data().tmbWish[id(item) or 0] or {} end
+
+------------------------------------------------------------------------
+-- hard reserves: an officer gives an item to one player ahead of time. Shown to everyone,
+-- still voted; the suggestion puts the hard reserve first. Cleared when they get it.
+-- officer notes: "tanks first", "save for Bob" - shown to officers only.
+------------------------------------------------------------------------
+local function rules()
+    local p = PL.Data()
+    p.hr = p.hr or {}         -- [itemID] = name
+    p.onotes = p.onotes or {} -- [itemID] = text
+    p.ht = p.ht or 0
+    return p
+end
+function PL.HardReserve(item) return rules().hr[id(item) or 0] end
+function PL.HardReserves() return rules().hr end
+function PL.OfficerNote(item)
+    if not L.CanEdit() then return nil end
+    return rules().onotes[id(item) or 0]
+end
+local function shareRules()
+    local p = rules()
+    if not (IsInGuild and IsInGuild()) then return end
+    -- hard reserves are for everyone to see
+    CC.Send("PH", { hr = p.hr, t = p.ht }, "GUILD")
+    -- officer notes go to officers only: the officer channel, and whispers to officers added by name
+    CC.Send("PN", { n = p.onotes, t = p.ht }, "OFFICER")
+    for _, n in ipairs(CC.GuildSystem.Admins()) do
+        if not CC.SameName(n, CC.Me()) then CC.Send("PN", { n = p.onotes, t = p.ht }, "WHISPER", n) end
+    end
+end
+PL.ShareRules = shareRules
+local function touched()
+    local p = rules()
+    p.ht = math.max(time(), (p.ht or 0) + 1)
+    CC:Fire("PLANS")
+    shareRules()
+end
+function PL.SetHardReserve(item, name)
+    if not L.CanEdit() then CC.Print("Only officers can hard-reserve items."); return false end
+    local i = id(item)
+    if not i then return false end
+    name = cap(name)
+    rules().hr[i] = name
+    touched()
+    return true
+end
+function PL.SetOfficerNote(item, text)
+    if not L.CanEdit() then CC.Print("Only officers can write item notes."); return false end
+    local i = id(item)
+    if not i then return false end
+    text = CC.Trim(text or ""):gsub("[%c]", " "):sub(1, 160)
+    rules().onotes[i] = text ~= "" and text or nil
+    touched()
+    return true
+end
+-- the hard reserve is used up when that player gets the item
+CC:On("AWARDED", function(k)
+    local ses = CC.session
+    local it = ses and not ses.test and ses.items[k]
+    if not (it and it.awarded and ses.owner == CC.Me() and L.CanEdit()) then return end
+    local i = id(it.link)
+    local hr = i and rules().hr[i]
+    if hr and CC.SameName(hr, it.awarded) then rules().hr[i] = nil; touched() end
+end)
+-- officers pass the hard reserves and notes on after logging in
+CC:On("LOGIN", function()
+    C_Timer.After(50 + math.random(0, 20), function()
+        local p = rules()
+        if L.CanEdit() and (next(p.hr) or next(p.onotes)) then shareRules() end
+    end)
+end)
 function PL.Note(item) return PL.Data().notes[id(item) or 0] end
 
 -- That's My BiS: the "character loot" CSV export (type, character_name, item_id, sort_order, ...),
@@ -660,6 +731,7 @@ function PL.Interest(item)
     return {
         prio = PL.Prio(i), tmb = PL.TMBWish(i), wish = PL.Wishers(i),
         sr = CC.Reserve and CC.Reserve.For(i) or {}, note = PL.Note(i), mine = PL.MyRank(i), override = PL.Override(i),
+        hr = PL.HardReserve(i), onote = PL.OfficerNote(i),
     }
 end
 
@@ -677,6 +749,20 @@ CC:On("COMM", function(kind, data, who, channel)
         end
         PL.seen[who] = list
         CC:Fire("WISH")
+    elseif (kind == "PH" or kind == "PN") and L.IsOfficer(who) and who ~= CC.Me() then
+        local p = rules()
+        local t = tonumber(data.t) or 0
+        if kind == "PH" and type(data.hr) == "table" and t >= (p.htH or 0) then
+            p.hr, p.htH = {}, t
+            for k, v in pairs(data.hr) do if tonumber(k) and type(v) == "string" and #v <= 40 then p.hr[tonumber(k)] = v end end
+            p.ht = math.max(p.ht or 0, t)
+            CC:Fire("PLANS")
+        elseif kind == "PN" and type(data.n) == "table" and t >= (p.htN or 0) and L.CanEdit() then
+            p.onotes, p.htN = {}, t
+            for k, v in pairs(data.n) do if tonumber(k) and type(v) == "string" then p.onotes[tonumber(k)] = v:sub(1, 160) end end
+            p.ht = math.max(p.ht or 0, t)
+            CC:Fire("PLANS")
+        end
     elseif kind == "PL" and L.IsOfficer(who) and who ~= CC.Me() and type(data.prio) == "table" then
         local p = PL.Data()
         if (tonumber(data.t) or 0) < (p.t or 0) then return end

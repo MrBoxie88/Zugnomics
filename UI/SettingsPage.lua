@@ -9,6 +9,7 @@ local SYSTEM_CARDS = {
     { "epgp", "EP/GP", "Effort points earn, gear points cost. Highest EP ÷ GP among Need wins." },
     { "hybrid", "Council + points", "Council votes with DKP or priority shown on every row." },
     { "sr", "Soft reserve", "Raiders reserve items before the raid; reservers roll for them." },
+    { "sk", "Suicide Kings", "One list per raid. Highest on the list wins and drops to the bottom." },
 }
 
 local function build(page)
@@ -44,7 +45,7 @@ local function build(page)
         c.body = W.Text(c, 11, "dim"); c.body:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -8); c.body:SetPoint("RIGHT", -16, 0)
         c.body:SetWordWrap(true); c.body:SetJustifyV("TOP"); c.body:SetText(sc[3])
         c.tag = W.Pill(c, 10); c.tag:SetPoint("BOTTOMLEFT", 14, 14)
-        c.tag:Set(({ council = "Votes · notes · BiS", dkp = "Bids · decay · zero-sum", epgp = "Priority · no bidding", hybrid = "Best of both", sr = "Reserves · /roll" })[sc[1]], W.Color("sunset"))
+        c.tag:Set(({ council = "Votes · notes · BiS", dkp = "Bids · decay · zero-sum", epgp = "Priority · no bidding", hybrid = "Best of both", sr = "Reserves · /roll", sk = "Lists · no points" })[sc[1]], W.Color("sunset"))
         c.key, c.soon = sc[1], sc[4]
         c:SetScript("OnClick", function(self)
             if CC.GuildSystem.Set(self.key) then page.refresh() end

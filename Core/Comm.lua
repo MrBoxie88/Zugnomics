@@ -139,7 +139,7 @@ function CC.Busy() return #queue end
 ------------------------------------------------------------------------
 -- receiving
 ------------------------------------------------------------------------
-local CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true, GUILD = true, WHISPER = true }
+local CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true, GUILD = true, OFFICER = true, WHISPER = true }
 local inbox = {}
 local MAX_INBOX = 80
 

@@ -15,14 +15,16 @@ local MODES = {
     dkp     = { cols = { { "Player", nil }, { "Bid", 70, "RIGHT" }, { "Balance", 80, "RIGHT" }, { "After", 76, "RIGHT" }, { "Status", 124 }, { "Equipped", 170 } }, cells = { 1, 5, 6, 7, 2, 3 } },
     epgp    = { cols = { { "Player", nil }, { "Response", 100 }, { "EP", 66, "RIGHT" }, { "GP", 66, "RIGHT" }, { "PR", 60, "RIGHT" }, { "PR after", 72, "RIGHT" }, { "Equipped", 150 } }, cells = { 1, 2, 5, 6, 7, 4, 3 } },
     sr      = { cols = { { "Player", nil }, { "Answer", 112 }, { "Roll", 60, "RIGHT" }, { "Reserve", 84 }, { "Equipped", 170 }, { "Gain", 50 }, { "Won 30d", 60 } }, cells = { 1, 2, 5, 6, 3, 4, 7 } },
+    sk      = { cols = { { "Player", nil }, { "Answer", 112 }, { "List", 60, "RIGHT" }, { "Equipped", 180 }, { "Gain", 50 }, { "Won 30d", 60 } }, cells = { 1, 2, 5, 3, 4, 6 } },
 }
 local function modeOf(s) local m = s and s.sys or "council"; return MODES[m] and m or "council" end
-local SYS_NAME = { council = "Loot council", dkp = "DKP", epgp = "EP/GP", hybrid = "Council + points", sr = "Soft reserve" }
+local SYS_NAME = { council = "Loot council", dkp = "DKP", epgp = "EP/GP", hybrid = "Council + points", sr = "Soft reserve", sk = "Suicide Kings" }
 
 -- priority, wishlist and reserve tags for a player on an item
 local function tagsFor(it, name, c)
     local out = {}
     local low = name:lower()
+    if it.hr and CC.SameName(it.hr, name) then out[#out + 1] = W.Hex("coral") .. "Hard reserve|r" end
     for k, n in ipairs(it.prio or {}) do if n:lower() == low then out[#out + 1] = W.Hex("lagoonText") .. "Prio #" .. k .. "|r"; break end end
     for _, n in ipairs(it.sr or {}) do if n:lower() == low then out[#out + 1] = W.Hex("sunset") .. "Reserved|r"; break end end
     for k, n in ipairs(it.tw or {}) do if n:lower() == low then out[#out + 1] = W.Hex("crown") .. "TMB #" .. k .. "|r"; break end end
@@ -79,6 +81,10 @@ local function candidates(s, it)
             row.below = minEP > 0 and row.ep < minEP
         elseif mode == "hybrid" then
             if s.rules and s.rules.hp == "dkp" then row.pts = P.DKP(row.name, s) else row.pts = select(3, P.EPGP(row.name, s)) end
+        elseif mode == "sk" then
+            local raid = s.rules and s.rules.skl
+            row.pos = raid and CC.SuicideKings.Pos(raid, row.name) or nil
+            row.rank = row.key == "NEED" and 0 or (row.key == "OFF" and 1 or 2)
         elseif mode == "sr" then
             row.roll = row.c and (row.c.r == "ROLL" or row.c.r == "OSROLL") and row.c.roll or nil
             row.reserved = false
@@ -98,6 +104,9 @@ local function candidates(s, it)
             if a.rank ~= b.rank then return a.rank < b.rank end
             if a.below ~= b.below then return not a.below end
             if a.pr ~= b.pr then return a.pr > b.pr end
+        elseif mode == "sk" then
+            if a.rank ~= b.rank then return a.rank < b.rank end
+            if (a.pos or 999) ~= (b.pos or 999) then return (a.pos or 999) < (b.pos or 999) end
         elseif mode == "sr" then
             if a.rank ~= b.rank then return a.rank < b.rank end
             if (a.total or 0) ~= (b.total or 0) then return (a.total or 0) > (b.total or 0) end
@@ -412,6 +421,9 @@ local function build(page)
             row.cells[7]:SetText(wants and (W.Hex(d.name == P.suggest and "lagoonText" or "text") .. ("%.2f"):format(d.pr) .. "|r") or (W.Hex("mute") .. ("%.2f"):format(d.pr) .. "|r"))
             local charge = wants and CC.Points.GPCharge(it, s, d.name) or 0
             row.cells[4]:SetText(wants and (W.Hex("dim") .. ("%.2f"):format(d.ep / math.max(1, d.gp + charge)) .. "|r") or dash)
+        elseif mode == "sk" then
+            row.cells[5]:SetText(d.pos and (W.Hex(d.name == P.suggest and "lagoonText" or (d.rank <= 1 and "text" or "mute")) .. "#" .. d.pos .. "|r") or (W.Hex("mute") .. "new|r"))
+            row.cells[6]:SetText(tostring(d.won))
         elseif mode == "sr" then
             local counts = not (it.sr and #it.sr > 0) or d.reserved
             row.cells[5]:SetText(d.roll and (W.Hex(counts and (d.name == P.suggest and "lagoonText" or "text") or "mute") .. d.roll ..
@@ -571,7 +583,11 @@ local function build(page)
             if c.r then answered = answered + 1 end
         end
         local tok = CC.TokenClasses(it.link)
-        P.meta:SetText((tok and (W.Hex("epic") .. "Token · " .. tok .. "|r") or CC.SlotName(loc)) .. (ilvl and ilvl > 0 and (" · item level " .. ilvl) or "") .. (bis > 0 and (" · " .. W.Hex("crown") .. "BiS for " .. bis .. "|r") or ""))
+        -- the hard reserve, and the officers' note on this item (officers only)
+        local onote = CC.Plans.OfficerNote(it.link)
+        P.meta:SetText((tok and (W.Hex("epic") .. "Token · " .. tok .. "|r") or CC.SlotName(loc)) .. (ilvl and ilvl > 0 and (" · item level " .. ilvl) or "") .. (bis > 0 and (" · " .. W.Hex("crown") .. "BiS for " .. bis .. "|r") or "")
+            .. (it.hr and (" · " .. W.Hex("coral") .. "Hard reserved: " .. it.hr .. "|r") or "")
+            .. (onote and (" · " .. W.Hex("lagoonText") .. "Note: " .. onote .. "|r") or ""))
 
         -- the system decides the columns, the facts and the suggested winner
         local mode = modeOf(s)
@@ -600,6 +616,15 @@ local function build(page)
                 { "GP COST", it.gp and (CC.FmtPoints(it.gp) .. " GP") or "?", "sunset" },
                 { "FORMULA", il and ("ilvl " .. il .. " · " .. (Pt.SLOT_LABEL[mod] or ("× " .. mod))) or "—", "text" },
                 { "OFFSPEC", (ru.os or 25) .. "% GP · greed free", "text" },
+                { "TIME LEFT", "", "sunset" },
+            }
+        elseif mode == "sk" then
+            local raid = ru.skl or "Raid"
+            local list = CC.SuicideKings.List(raid)
+            facts = {
+                { "LIST", raid .. " · " .. #list .. " players", "text" },
+                { "RULE", "Need: highest wins, drops down · off spec: no move", "text" },
+                { "TOP", P.suggest and (P.suggest .. (CC.SuicideKings.Pos(raid, P.suggest) and (" · #" .. CC.SuicideKings.Pos(raid, P.suggest)) or "")) or "Nobody wants it yet", P.suggest and "lagoonText" or "dim" },
                 { "TIME LEFT", "", "sunset" },
             }
         elseif mode == "sr" then

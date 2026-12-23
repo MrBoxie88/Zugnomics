@@ -1,5 +1,11 @@
 # Zugnomics
 
+## 0.14.0
+
+- New loot system: Suicide Kings. One list per raid, in random order to start. Whoever wants an item (Need) and is highest on the list wins it and drops to the bottom of tonight's raiders; players who aren't in the raid keep their spot. Off-spec wins don't move anyone. The new SK list page shows each raid's list; officers can move players, add them, add the whole raid group or shuffle. Whisper "dkp" to see where you stand
+- Hard reserves: officers right-click an item in the Loot plan and give it to one player ahead of time. Everyone sees it (in the Loot plan and on the loot popup), the council still votes, and the suggestion puts the hard reserve first. It clears when that player gets the item
+- Officer notes: right-click an item in the Loot plan to leave a note ("tanks first", "save for Bob"). Only officers see it, in the Loot plan and on the live session when the item drops
+- The Loot plan's right-click is now a small menu: priority list, hard reserve, officer note, price
 ## 0.13.1
 
 - Raid-Helper names: when you paste an event's JSON and press Read, anyone whose Discord name isn't a character in the guild is listed. Type their character once and it's remembered: the list is shared between officers and used for pastes and the Zugnomics bot

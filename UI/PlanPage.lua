@@ -51,6 +51,27 @@ local function editPrio(i)
         table.concat(PL.Prio(i), ", "), "Save", function(v) PL.SetPrio(i, L.ParseNames(v)) end)
 end
 
+-- hard reserve and the officers' note on an item
+local function editHR(i)
+    if not L.CanEdit() then return end
+    W.Prompt("Hard reserve · " .. PL.Label(i), "The player this item is meant for. Everyone sees it, the council still votes, and it's suggested first. Empty clears it.",
+        PL.HardReserve(i) or "", "Save", function(v) PL.SetHardReserve(i, v) end)
+end
+local function editNote(i)
+    if not L.CanEdit() then return end
+    W.Prompt("Officer note · " .. PL.Label(i), "Only officers see this, in the loot plan and when the item drops (\"tanks first\", \"save for Bob\"). Empty clears it.",
+        PL.OfficerNote(i) or "", "Save", function(v) PL.SetOfficerNote(i, v) end)
+end
+local function itemMenu(i)
+    if not L.CanEdit() then return end
+    W.Menu(PL.Label(i), {
+        { "Priority list…", function() editPrio(i) end },
+        { "Hard reserve…" .. (PL.HardReserve(i) and (W.Hex("mute") .. "  " .. PL.HardReserve(i) .. "|r") or ""), function() editHR(i) end },
+        { "Officer note…", function() editNote(i) end },
+        { "Price…", function() PL.EditPrice(PL.Link(i)) end },
+    })
+end
+
 local function importTMB()
     W.Paste("Import That's My BiS",
         "In That's My BiS: Guild › Exports › the character loot CSV (prio and wishlist rows). The item notes CSV works too, for class priorities. Received items are skipped.",
@@ -364,6 +385,8 @@ local function build(page)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetHyperlink(PL.Link(d.id))
             local int = d.int
+            if int.hr then GameTooltip:AddLine(" "); GameTooltip:AddLine("Hard reserved: " .. int.hr, 1, 0.56, 0.5) end
+            if int.onote then GameTooltip:AddLine("Officer note: " .. int.onote, 0.71, 0.55, 0.94, true) end
             if int.note then GameTooltip:AddLine(" "); GameTooltip:AddLine("Priority note: " .. int.note, 0.71, 0.55, 0.94, true) end
             if #int.sr > 0 then
                 local t = {}
@@ -376,7 +399,7 @@ local function build(page)
                 for _, e in ipairs(int.tmb) do t[#t + 1] = e.n .. " (TMB " .. e.o .. (e.os and ", OS" or "") .. ")" end
                 GameTooltip:AddLine("Wishlists: " .. table.concat(t, ", "), 0.85, 0.8, 0.71, true)
             end
-            if L.CanEdit() then GameTooltip:AddLine(" "); GameTooltip:AddLine("Right-click: priority list · Shift+right-click: price", 0.6, 0.54, 0.44) end
+            if L.CanEdit() then GameTooltip:AddLine(" "); GameTooltip:AddLine("Right-click: priority, hard reserve, note, price", 0.6, 0.54, 0.44) end
             GameTooltip:Show()
         end)
         row:SetScript("OnLeave", function(self) self.hov:Hide(); GameTooltip:Hide() end)
@@ -384,7 +407,7 @@ local function build(page)
             local d = self.data
             if not d then return end
             if button == "RightButton" then
-                if IsShiftKeyDown() then PL.EditPrice(PL.Link(d.id)) else editPrio(d.id) end
+                if IsShiftKeyDown() then PL.EditPrice(PL.Link(d.id)) else itemMenu(d.id) end
             else
                 W.TryLink(PL.Link(d.id))
             end
@@ -410,7 +433,7 @@ local function build(page)
         if o and o.min then meta[#meta + 1] = W.Hex("sunset") .. "min bid " .. o.min .. "|r" end
         if d.seen then meta[#meta + 1] = W.Hex("mint") .. "seen dropping|r" end
         row.m:SetText(table.concat(meta, " · "))
-        row.res:SetText(reserveText(d.id, int, 2))
+        row.res:SetText(int.hr and (W.Hex("coral") .. "HR|r " .. cname(int.hr)) or reserveText(d.id, int, 2))
         local w, named = {}, {}
         for _, e in ipairs(int.wish) do
             if not named[e.n:lower()] then named[e.n:lower()] = true; w[#w + 1] = cname(e.n) .. W.Hex("mute") .. " #" .. e.r .. "|r" end
@@ -421,7 +444,8 @@ local function build(page)
         row.wish:SetText(#w > 0 and join(w, 2) or (W.Hex("mute") .. "—|r"))
         local p = {}
         for k, n in ipairs(int.prio) do p[#p + 1] = W.Hex("mute") .. k .. ".|r " .. cname(n) end
-        row.prio:SetText(#p > 0 and join(p, 2) or (int.note and (W.Hex("lagoonText") .. int.note .. "|r") or (W.Hex("mute") .. "Open roll|r")))
+        local note = int.onote or int.note
+        row.prio:SetText(#p > 0 and join(p, 2) or (note and (W.Hex("lagoonText") .. note .. "|r") or (W.Hex("mute") .. "Open roll|r")))
         row.star:SetOn(int.mine ~= nil)
         row.star:SetIcon(int.mine and "star-fill" or "star")
         row.star:SetScript("OnClick", function() PL.WishToggle(d.id) end)
@@ -593,8 +617,8 @@ local function build(page)
         local mineRes = {}
         for _, i in ipairs(SR.Mine()) do mineRes[i] = true end
         local function keep(i, int)
-            if filter == "reserved" then return #int.sr > 0 end
-            if filter == "mine" then return int.mine ~= nil or mineRes[i] or false end
+            if filter == "reserved" then return #int.sr > 0 or int.hr ~= nil end
+            if filter == "mine" then return int.mine ~= nil or mineRes[i] or (int.hr ~= nil and CC.SameName(int.hr, CC.Me())) end
             return true
         end
         local rows, wanted, seen, reserved = {}, 0, 0, 0
@@ -657,7 +681,7 @@ local function build(page)
             or (#rows == 0 and query ~= "" and "Nothing matches. Items still loading are found once the game has them, so try again in a moment.")
             or (#rows == 0 and filter ~= "all" and "Nothing here with this filter.")
             or (#rows == 0 and "No loot known for this boss yet. Zugnomics learns it the first time it drops, from anyone in the guild with the addon, and shares it with everyone." or ""))
-        U.hint:SetText(L.CanEdit() and "Right-click an item: priority list · Shift+right-click: price" or "Shift-click an item to link it")
+        U.hint:SetText(L.CanEdit() and "Right-click an item: priority list, hard reserve, officer note, price" or "Shift-click an item to link it")
     end
     page.refresh = refresh
     return refresh

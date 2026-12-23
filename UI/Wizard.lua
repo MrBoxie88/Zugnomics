@@ -74,7 +74,7 @@ local function build()
     ------------------------------------------------------------------
     local p1 = newPage("How does your guild hand out loot?", "Everyone in the guild with Zugnomics follows this, and pages it doesn't use are hidden.")
     p1.opts = {}
-    for k, key in ipairs({ "council", "dkp", "epgp", "hybrid", "sr" }) do
+    for k, key in ipairs({ "council", "dkp", "epgp", "hybrid", "sr", "sk" }) do
         local s = CC.SYSTEMS[key]
         local b = CreateFrame("Button", nil, p1)
         b:SetHeight(50); b:SetPoint("TOPLEFT", 0, -56 - (k - 1) * 58); b:SetPoint("RIGHT")
@@ -171,6 +171,7 @@ local function build()
     sh:Row("Charge the winner", "GP from the formula, or a DKP price you set", sh.charge)
     bossRow(sh)
 
+    set("sk", "One list per raid, in random order to start. Whoever wants an item and is highest on the list wins it and drops to the bottom of tonight's raiders; players who aren't there keep their spot. Off-spec wins don't move anyone. Officers can reorder a list on the SK list page.")
     local ss = set("sr", "Raiders reserve items before the raid, and reservers roll for them.")
     ss.kind = W.Segmented(ss, { { "sr", "SR" }, { "plus", "SR+" } }, function(k) pick.plus = k == "plus"; frame.paint() end, 32)
     ss:Row("Kind", "SR+ adds a bonus for each raid with the same reserve", ss.kind)

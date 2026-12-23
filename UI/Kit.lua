@@ -725,6 +725,59 @@ function W.Prompt(title, label, value, okLabel, onOk)
     prompt.input.edit:HighlightText()
 end
 
+-- a small right-click menu at the cursor: items = { { label, onClick }, ... }
+local menu
+function W.Menu(title, items)
+    if not menu then
+        menu = CreateFrame("Frame", "ZugnomicsMenu", UIParent)
+        menu:SetFrameStrata("FULLSCREEN_DIALOG")
+        menu:SetClampedToScreen(true)
+        W.Box(menu, "shell", "border", 8)
+        menu.title = W.Text(menu, 11, "mute", "bold"); menu.title:SetPoint("TOPLEFT", 12, -9)
+        menu.rows = {}
+        -- a click anywhere else closes it
+        menu.catch = CreateFrame("Button", nil, UIParent)
+        menu.catch:SetAllPoints(UIParent)
+        menu.catch:SetFrameStrata("FULLSCREEN")
+        menu.catch:RegisterForClicks("AnyUp")
+        menu.catch:SetScript("OnClick", function() menu:Hide() end)
+        menu:SetScript("OnHide", function() menu.catch:Hide() end)
+        menu:EnableKeyboard(true)
+        menu:SetScript("OnKeyDown", function(self, key)
+            if key == "ESCAPE" then self:SetPropagateKeyboardInput(false); self:Hide() else self:SetPropagateKeyboardInput(true) end
+        end)
+    end
+    menu.title:SetText(title or "")
+    local y = title and title ~= "" and -28 or -8
+    local w = 200
+    for k, it in ipairs(items) do
+        local b = menu.rows[k]
+        if not b then
+            b = CreateFrame("Button", nil, menu)
+            b:SetHeight(26)
+            b.hov = W.Fill(b, "hover", 1); b.hov:Hide()
+            b.t = W.Text(b, 12, "text"); b.t:SetPoint("LEFT", 10, 0)
+            b:SetScript("OnEnter", function(self) self.hov:Show() end)
+            b:SetScript("OnLeave", function(self) self.hov:Hide() end)
+            menu.rows[k] = b
+        end
+        b.t:SetText(it[1])
+        w = math.max(w, b.t:GetStringWidth() + 40)
+        b:SetScript("OnClick", function() menu:Hide(); if it[2] then it[2]() end end)
+        b:ClearAllPoints(); b:SetPoint("TOPLEFT", 4, y); b:SetPoint("TOPRIGHT", -4, y)
+        b:Show()
+        y = y - 26
+    end
+    for k = #items + 1, #menu.rows do menu.rows[k]:Hide() end
+    menu:SetSize(w, -y + 8)
+    local x, cy = GetCursorPosition()
+    local scale = UIParent:GetEffectiveScale()
+    menu:ClearAllPoints()
+    menu:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / scale + 2, cy / scale - 2)
+    menu.catch:Show()
+    menu:Show()
+end
+
 -- a yes / no question
 function W.Confirm(title, text, okLabel, onYes)
     W.Prompt(title, text, "", okLabel, function() if onYes then onYes() end end)

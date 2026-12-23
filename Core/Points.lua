@@ -43,7 +43,12 @@ P.SR_RESPONSES = {
     { key = "ROLL",   label = "Roll main spec (100)", short = "Roll MS", color = { 0.37, 0.83, 0.76 } },
     { key = "OSROLL", label = "Roll off spec (99)",   short = "Roll OS", color = { 0.76, 0.65, 1.00 } },
 }
+P.SK_RESPONSES = {
+    { key = "NEED", label = "Need (main spec)", short = "Need",    color = { 0.37, 0.83, 0.76 } },
+    { key = "OFF",  label = "Off spec",         short = "Offspec", color = { 0.76, 0.65, 1.00 } },
+}
 function P.ResponsesFor(sys)
+    if sys == "sk" then return P.SK_RESPONSES end
     if sys == "epgp" then return P.EPGP_RESPONSES end
     if sys == "sr" then return P.SR_RESPONSES end
     if sys == "dkp" then return {} end
@@ -193,9 +198,22 @@ end
 ------------------------------------------------------------------------
 -- the suggested winner, its price and a line explaining it
 ------------------------------------------------------------------------
+-- the response keys that mean "I don't want it"
+local NO = { PASS = true, WAIT = true, AUTOPASS = true }
 function P.Suggest(it, s)
     if it.awarded then return nil end
     local sys = s.sys or "council"
+    -- a hard reserve goes first, when that player wants it (the council still votes)
+    if it.hr then
+        local name, c
+        for n, x in pairs(it.cands) do if CC.SameName(n, it.hr) then name, c = n, x end end
+        if c and c.r and not NO[c.r] then
+            local price
+            if sys == "dkp" then price = (s.rules and s.rules.min) or 0
+            elseif sys == "epgp" then price = P.GPCharge(it, s, name) end
+            return name, price, ("%s has the hard reserve%s"):format(name, price and (": " .. price .. (sys == "dkp" and " DKP" or " GP")) or "")
+        end
+    end
     if sys == "dkp" then
         local bids = P.Bids(it, s)
         if not bids[1] then return nil, nil, "No valid bids yet" end
@@ -210,6 +228,23 @@ function P.Suggest(it, s)
         local w = pr[1]
         local gp = P.GPCharge(it, s, w.name)
         return w.name, gp, ("%s has the highest priority (%.2f) among %s: %d GP"):format(w.name, w.pr, w.r == "NEED" and "Need" or (w.r == "OFF" and "Offspec" or "Greed"), gp)
+    elseif sys == "sk" then
+        -- Suicide Kings: the highest on the list among Need, else among off spec
+        local raid = s.rules and s.rules.skl
+        local SK = CC.SuicideKings
+        local best, bestPos, bestKey
+        for _, want in ipairs({ "NEED", "OFF" }) do
+            for name, c in pairs(it.cands) do
+                if c.r == want then
+                    local pos = raid and SK.Pos(raid, name) or 999
+                    if not best or pos < bestPos or (pos == bestPos and name < best) then best, bestPos, bestKey = name, pos, want end
+                end
+            end
+            if best then break end
+        end
+        if not best then return nil, nil, "Nobody wants it yet" end
+        local where = bestPos < 999 and ("#" .. bestPos .. " on the " .. (raid or "raid") .. " list") or "not on the list yet (joins at the bottom)"
+        return best, nil, ("%s is %s%s"):format(best, where, bestKey == "NEED" and " · drops to the bottom" or " · off spec, no move")
     elseif sys == "sr" then
         local rolls = P.Rolls(it)
         if not rolls[1] then

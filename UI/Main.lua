@@ -11,13 +11,14 @@ local SYSTEMS = {
     epgp    = { "EP/GP", "Highest EP ÷ GP among Need wins; GP is charged." },
     hybrid  = { "Council + points", "The council votes with points on every row." },
     sr      = { "Soft reserve", "Reservers roll for their items; the rest roll main or off spec." },
+    sk      = { "Suicide Kings", "Highest on the raid's list wins, then drops to the bottom." },
 }
 CC.SYSTEMS = SYSTEMS
 
 -- key, label, icon, build(page) -> refresh fn; soon = shown but not clickable yet
 -- pages with a painted icon in Media/Icons (page-<key>.tga)
 -- painted art for a new page: add the key here and drop Media/Icons/page-<key>.tga in (then remove it from PAGE_TEX)
-local PAGE_TEX = {}
+local PAGE_TEX = { sk = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01" }
 local PAGE_ART = { professions = true, session = true, plan = true, signups = true, roster = true, standings = true, ledger = true, history = true, stats = true, settings = true }
 function CC.RegisterPage(key, label, icon, build, soon)
     PAGES[key] = { key = key, label = label, icon = icon, build = build, soon = soon }
@@ -26,8 +27,10 @@ end
 
 -- pages a loot system doesn't need are hidden (the guild's officers pick the system)
 local POINTS_ONLY = { standings = true, ledger = true }
+local SK_ONLY = { sk = true }
 function CC.PageShown(key)
     if POINTS_ONLY[key] then return CC.GuildSystem.UsesPoints() end
+    if SK_ONLY[key] then return CC.DB().system == "sk" end
     if CC.GuildSystem.IsHidden(key) then return false end   -- the guild master hid it
     return true
 end

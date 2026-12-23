@@ -166,11 +166,23 @@ local function build()
                 row.tagCost:Show()
             end
         end
+        if sys == "sk" and s.rules and s.rules.skl then
+            -- Suicide Kings: where I stand on tonight's list
+            local SK = CC.SuicideKings
+            local k = SK.Pos(s.rules.skl, CC.Me())
+            row.tagCost:Set(k and ("You're #" .. k .. " of " .. #SK.List(s.rules.skl) .. " · Need moves you to the bottom") or "Not on the list yet · you join at the bottom", W.Color("lagoonText"))
+            row.tagCost:Show()
+        end
         -- soft reserves and auto-pass
         local reservers = it.sr or {}
         local iReserved = false
         for _, n in ipairs(reservers) do if n == CC.Me() then iReserved = true end end
-        if #reservers > 0 then
+        if it.hr then
+            -- a hard reserve: everyone sees who it's meant for (the council still decides)
+            local mine = CC.SameName(it.hr, CC.Me())
+            row.tagSR:Set(mine and "Hard reserved for you" or ("Hard reserved: " .. it.hr), W.Color(mine and "mint" or "coral"))
+            row.tagSR:Show()
+        elseif #reservers > 0 then
             row.tagSR:Set(iReserved and (#reservers > 1 and ("Reserved by you + " .. (#reservers - 1)) or "Reserved by you") or ("Reserved: " .. table.concat(reservers, ", ")), W.Color(iReserved and "mint" or "sunset"))
             row.tagSR:Show()
         else

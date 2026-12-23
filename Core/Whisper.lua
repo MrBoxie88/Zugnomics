@@ -41,6 +41,7 @@ function WH.Examples(s)
     if s.sys == "dkp" then return "'1 bid 50' (bid 50 on item 1), '1 pass'" end
     if s.sys == "sr" then return "'1 roll' then /roll 100, '1 os' then /roll 99, '1 pass'" end
     if s.sys == "epgp" then return "'1 need', '1 os', '1 greed', '1 pass'" end
+    if s.sys == "sk" then return "'1 need' (you drop to the bottom if you win), '1 os', '1 pass'" end
     return "'1 need', '1 minor', '1 os', '1 pass'"
 end
 
@@ -160,6 +161,14 @@ local function handlePoints(who)
         local pr, place = L.PR(who) or 0, 1
         for name in pairs(L.State().ep) do if name ~= main and (L.PR(name) or 0) > pr then place = place + 1 end end
         reply(who, ("EP %s · GP %s · priority %.2f%s · #%d in the guild."):format(CC.FmtPoints(L.EP(who)), CC.FmtPoints(L.GP(who)), pr, alt, place))
+    elseif sys == "sk" then
+        -- Suicide Kings: where they stand on each raid's list
+        local SK, parts = CC.SuicideKings, {}
+        for _, raid in ipairs(SK.Raids()) do
+            local k = SK.Pos(raid, who)
+            if k then parts[#parts + 1] = ("%s #%d of %d"):format(raid, k, #SK.List(raid)) end
+        end
+        reply(who, #parts > 0 and ("Suicide Kings: " .. table.concat(parts, " · ") .. ".") or "You're not on a Suicide Kings list yet: you join at the bottom at your first raid.")
     else
         local pct, there, total = L.Attendance(who, 30)
         reply(who, ("We use %s, so there are no points. Attendance: %s."):format(sys == "sr" and "soft reserves" or "loot council",

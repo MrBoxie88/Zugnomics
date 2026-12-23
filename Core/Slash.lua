@@ -44,7 +44,7 @@ SlashCmdList.ZUGNOMICS = function(msg)
             tostring(CC.GuildSystem.Locked()), tostring(CC.DB().system), CC.GuildSystem.Testing() and " (testing)" or ""))
     elseif cmd == "testsystem" or cmd == "testsys" then
         local want = CC.Trim(rest or ""):lower()
-        local alias = { council = "council", lc = "council", dkp = "dkp", epgp = "epgp", ["ep/gp"] = "epgp", hybrid = "hybrid", sr = "sr", softres = "sr", reserve = "sr" }
+        local alias = { council = "council", lc = "council", dkp = "dkp", epgp = "epgp", ["ep/gp"] = "epgp", hybrid = "hybrid", sr = "sr", sk = "sk", ["suicide"] = "sk", softres = "sr", reserve = "sr" }
         if want == "off" or want == "guild" then
             CC.GuildSystem.SetTest(nil)
             CC.Print("Test system off. Back to your guild's: " .. ((CC.SYSTEMS[CC.DB().system] or {})[1] or CC.DB().system) .. ".")

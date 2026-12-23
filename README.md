@@ -15,17 +15,19 @@ The guild's officers pick one in Settings, and everyone in the guild with Zugnom
 | EP/GP | Highest priority (EP ÷ GP) among Need wins; GP is priced per item |
 | Council + points | The council votes with DKP or priority shown on every row |
 | Soft reserve | Raiders reserve items before the raid and reservers roll; SR+ adds a roll bonus for every raid you attend reserving the same item. softres.it import |
+| Suicide Kings | One list per raid, in random order to start. Whoever wants an item and is highest on the list wins it and drops to the bottom of tonight's raiders; players who aren't there keep their spot, and off-spec wins don't move anyone |
 
-Every system: several items up at once, re-award and refund, tier tokens, auto-pass, trade timers, and weekly decay for the point systems.
+Every system: several items up at once, **hard reserves** (an officer gives an item to one player ahead of time: everyone sees it, the council still votes, and it's suggested first), re-award and refund, tier tokens, auto-pass, trade timers, awards announced in raid chat, and weekly decay for the point systems.
 
 ## Pages
 
 - **Live session**: every item from a boss at once, with answers, votes, bids, rolls, equipped gear and suggested winners. When the session ends it moves to the Tonight bar, which fills up boss by boss
-- **Loot plan**: every boss's loot with priorities, wishlists, reserves and prices. Search, plus BiS import from That's My BiS and FojjiCore
+- **Loot plan**: every boss's loot with priorities, wishlists, reserves and prices. Search, plus BiS import from That's My BiS and FojjiCore. Officers right-click an item for its priority list, hard reserve, price, or an officer note ("tanks first") that only officers see, here and when it drops
 - **Sign-ups**: a month calendar. Officers right-click a day to post a raid (several on one day is fine) and can edit its time, size and roles later, or import one from Raid-Helper. Days are colored by your answer, sign-ups stay open after the raid fills, and clicking a raid's note copies it
 - **Roster**: the whole guild, raiders first. Each player's gear as a character sheet, talents, professions, and their raid record (attendance, loot, attunements, notes). Your own page shows your 3D character
 - **Professions**: who in the guild can make what, grouped by category (Helms, Gloves, Elixirs, Potions…) under headers you can fold. Search an item or a kind ("gloves"), filter by profession, hover for materials, click to whisper a crafter who's online
 - **Standings** and **Ledger** (point systems): an append-only record of awards, decay and item costs, synced between officers, with forgery protection
+- **SK list** (Suicide Kings): each raid's list, with who's in the raid tonight. Officers can move players, add them or shuffle a list
 - **Loot history**: every award, searchable, exportable to CSV and Discord
 - **My stats**: your points, standing, attendance, items won and wishlist
 - **Settings**: officers and the GM only. The GM can also add officers by name, and hide tabs the guild doesn't use (Sign-ups, Roster, Professions, Loot plan, My stats, Loot history) for everyone

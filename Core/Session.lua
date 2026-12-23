@@ -97,7 +97,7 @@ local function wireItems(s, from)
     local out = {}
     for i = from or 1, #s.items do
         local it = s.items[i]
-        out[#out + 1] = { i = i, l = it.link, b = it.boss, w = it.awarded, r = it.awardResp, g = it.gp, m = it.min, sr = it.sr, pr = it.prio, tw = it.tw }
+        out[#out + 1] = { i = i, l = it.link, b = it.boss, w = it.awarded, r = it.awardResp, g = it.gp, m = it.min, sr = it.sr, pr = it.prio, tw = it.tw, hr = it.hr }
     end
     return out
 end
@@ -131,7 +131,7 @@ local function fullState(s)
 end
 
 -- the systems a session can run, and which need an officer to charge points
-local SYSTEMS = { council = true, dkp = true, epgp = true, hybrid = true, sr = true }
+local SYSTEMS = { council = true, dkp = true, epgp = true, hybrid = true, sr = true, sk = true }
 local function chargesPoints(sys, rules)
     if sys == "dkp" or sys == "epgp" then return true end
     return sys == "hybrid" and rules and rules.hc
@@ -145,7 +145,8 @@ local function readRules(r)
     local style = (r.style == "open" or r.style == "sealed" or r.style == "second") and r.style or "second"
     return { style = style, min = num(r.min, 0, 100000, 10), step = num(r.step, 1, 10000, 5), max = num(r.max, 1, 100, 100),
         zs = r.zs == true, scale = num(r.scale, 0.1, 10000, 20), os = num(r.os, 0, 100, 25), base = num(r.base, 0, 100000, 100),
-        minEP = num(r.minEP, 0, 1000000, 0), hp = (r.hp == "dkp") and "dkp" or "epgp", hc = r.hc == true, sn = num(r.sn, 0, 30, 10) }
+        minEP = num(r.minEP, 0, 1000000, 0), hp = (r.hp == "dkp") and "dkp" or "epgp", hc = r.hc == true, sn = num(r.sn, 0, 30, 10),
+        skl = type(r.skl) == "string" and #r.skl <= 60 and r.skl or nil }
 end
 
 ------------------------------------------------------------------------
@@ -252,6 +253,7 @@ local function decorate(it, rules)
     else
         it.prio = nil
     end
+    it.hr = PL.HardReserve(it.link)
     local tw = PL.TMBWish(it.link)
     if #tw > 0 then
         it.tw = {}
@@ -290,6 +292,15 @@ function CC:StartSession(links, boss)
     local d = CC.DB()
     local sys = SYSTEMS[d.system] and d.system or "council"
     local rules = CC.Points.Snapshot()
+    if sys == "sk" then
+        -- Suicide Kings: the raid's list, with everyone here tonight on it
+        if not CC.Ledger.CanEdit() then
+            CC.Print("Suicide Kings moves players on the list, and only officers can change it. Ask an officer to run the session.")
+            return
+        end
+        rules.skl = CC.SuicideKings.RaidKey()
+        CC.SuicideKings.Ensure(rules.skl, CC.Ledger.RaidNames())
+    end
     if chargesPoints(sys, rules) and not CC.Ledger.CanEdit() then
         CC.Print("This loot system charges points, and only officers can write to the ledger. Ask an officer to run the session, or switch to Loot council in Settings.")
         return
@@ -314,7 +325,7 @@ function CC:AddItems(links, boss)
     local out = {}
     for k, it in ipairs(items) do
         decorate(it, s.rules)
-        out[#out + 1] = { i = from + k - 1, l = it.link, b = it.boss, g = it.gp, m = it.min, sr = it.sr, pr = it.prio, tw = it.tw }
+        out[#out + 1] = { i = from + k - 1, l = it.link, b = it.boss, g = it.gp, m = it.min, sr = it.sr, pr = it.prio, tw = it.tw, hr = it.hr }
     end
     CC.pending = nil
     if s.test then CC:Fire("COMM", "IA", { id = s.id, it = out }, CC.Me(), "LOCAL")
@@ -420,6 +431,10 @@ function CC:Award(i, winner, price)
         return
     end
     CC.SendGroup("AW", msg)
+    -- Suicide Kings: a Need win drops the winner to the bottom of tonight's raiders
+    if s.sys == "sk" and resp == "NEED" and s.rules and s.rules.skl then
+        CC.SuicideKings.Suicide(s.rules.skl, winner, CC.Ledger.RaidNames())
+    end
     local given = winner ~= DISENCHANT and giveMasterLoot(it.link, winner)
     if CC.DB().announce then
         local ch = CC.GroupChannel()
@@ -453,6 +468,7 @@ function CC:StartTest()
     local council = { CC.Me(), "Seraphine", "Ombrae" }
     local sys = SYSTEMS[CC.DB().system] and CC.DB().system or "council"
     local rules = CC.Points.Snapshot()
+    if sys == "sk" then rules.skl = CC.SuicideKings.RaidKey() end   -- shows the real list; a test moves nobody
     local fake = { [CC.Me()] = { dkp = 320, ep = 2400, gp = 1150 } }
     for k, f in ipairs(FAKES) do fake[f[1]] = { dkp = 60 + ((k * 97) % 400), ep = 900 + ((k * 431) % 2400), gp = 400 + ((k * 277) % 1500) } end
     local s = {
@@ -462,7 +478,7 @@ function CC:StartTest()
     for i, l in ipairs(links) do
         local it = decorate({ link = l }, rules)
         if sys == "sr" and i == 1 and not it.sr then it.sr = { "Shivv", "Ithryn" } end
-        s.it[i] = { i = i, l = l, b = "Test", g = it.gp, m = it.min, sr = it.sr, pr = it.prio, tw = it.tw }
+        s.it[i] = { i = i, l = l, b = "Test", g = it.gp, m = it.min, sr = it.sr, pr = it.prio, tw = it.tw, hr = it.hr }
     end
     CC:Fire("COMM", "SS", s, CC.Me(), "LOCAL")
     -- made-up raiders answer over the next few seconds
@@ -484,6 +500,8 @@ function CC:StartTest()
                     else
                         a[i] = { r = "PASS" }
                     end
+                elseif cur.sys == "sk" then
+                    a[i] = { r = ({ "NEED", "NEED", "OFF", "PASS", "PASS", "NEED", "PASS" })[pick] }
                 elseif cur.sys == "epgp" then
                     local ek = ({ "NEED", "NEED", "OFF", "GREED", "PASS", "NEED", "PASS" })[pick]
                     a[i] = { r = ek }
@@ -659,7 +677,8 @@ local function readItem(w, s)
     end
     return i, { link = w.l, boss = type(w.b) == "string" and w.b or nil, awarded = type(w.w) == "string" and w.w or nil,
         awardResp = w.r, cands = {}, votes = {}, deadline = GetTime() + (s.timeout or 60), gp = tonumber(w.g),
-        min = tonumber(w.m), sr = names(w.sr), prio = names(w.pr), tw = names(w.tw) }
+        min = tonumber(w.m), sr = names(w.sr), prio = names(w.pr), tw = names(w.tw),
+        hr = type(w.hr) == "string" and #w.hr <= 40 and w.hr or nil }
 end
 
 local handlers = {}
@@ -692,7 +711,7 @@ handlers.SS = function(d, who, channel)
                 local had = s.items[i]
                 if had and CC.SameItem(had.link, it.link) then
                     had.awarded, had.awardResp = it.awarded or had.awarded, it.awardResp or had.awardResp
-                    had.gp, had.min, had.sr, had.prio, had.tw = it.gp, it.min, it.sr, it.prio, it.tw
+                    had.gp, had.min, had.sr, had.prio, had.tw, had.hr = it.gp, it.min, it.sr, it.prio, it.tw, it.hr
                 else
                     s.items[i] = it
                 end

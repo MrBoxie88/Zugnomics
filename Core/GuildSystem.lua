@@ -6,7 +6,7 @@ local L = CC.Ledger
 local GS = {}
 CC.GuildSystem = GS
 
-local VALID = { council = true, dkp = true, epgp = true, hybrid = true, sr = true }
+local VALID = { council = true, dkp = true, epgp = true, hybrid = true, sr = true, sk = true }
 GS.VALID = VALID
 
 local function key()

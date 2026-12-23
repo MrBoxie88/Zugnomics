@@ -11,7 +11,7 @@ local step = 1
 local pick = {}
 local STEPS = { "Loot system", "Officers", "Settings", "Discord", "Done" }
 local QUALITY = { [2] = "Uncommon", [3] = "Rare", [4] = "Epic", [5] = "Legendary" }
-local TITLE3 = { council = "Loot council", dkp = "DKP", epgp = "EP/GP", hybrid = "Council + points", sr = "Soft reserve" }
+local TITLE3 = { council = "Loot council", dkp = "DKP", epgp = "EP/GP", hybrid = "Council + points", sr = "Soft reserve", sk = "Suicide Kings" }
 local BOT_LINK = "https://github.com/MrBoxie88/Zugnomics/tree/main/companion"
 
 local function usesPoints() return pick.sys == "dkp" or pick.sys == "epgp" or pick.sys == "hybrid" end
@@ -171,7 +171,15 @@ local function build()
     sh:Row("Charge the winner", "GP from the formula, or a DKP price you set", sh.charge)
     bossRow(sh)
 
-    set("sk", "One list per raid, in random order to start. Whoever wants an item and is highest on the list wins it and drops to the bottom of tonight's raiders; players who aren't there keep their spot. Off-spec wins don't move anyone. Officers can reorder a list on the SK list page.")
+    local sk = set("sk", "Whoever wants an item and is highest on the list wins it and drops to the bottom. Officers can reorder a list on the SK list page.")
+    sk.one = W.Segmented(sk, { { "raid", "One per raid" }, { "one", "One for all" } }, function(k) pick.skOne = k == "one" end, 32)
+    sk:Row("Lists", "A list for each raid, or one for every raid", sk.one)
+    sk.start = W.Segmented(sk, { { "random", "Random" }, { "attendance", "Attendance" }, { "alpha", "A to Z" } }, function(k) pick.skStart = k end, 32)
+    sk:Row("New lists start", "Also how newcomers join", sk.start)
+    sk.keep = W.Switch(sk, function(v) pick.skKeep = v end)
+    sk:Row("Absent players keep their spot", "Off: everyone below the winner moves up", sk.keep)
+    sk.os = W.Switch(sk, function(v) pick.skOS = v end)
+    sk:Row("Off-spec wins move down too", "Off: only Need wins move", sk.os)
     local ss = set("sr", "Raiders reserve items before the raid, and reservers roll for them.")
     ss.kind = W.Segmented(ss, { { "sr", "SR" }, { "plus", "SR+" } }, function(k) pick.plus = k == "plus"; frame.paint() end, 32)
     ss:Row("Kind", "SR+ adds a bonus for each raid with the same reserve", ss.kind)
@@ -269,6 +277,7 @@ local function build()
             if s.rank then s.rank:SetValue(pick.cRank); s.names:SetValue(pick.cNames or ""); s.anon:SetValue(pick.anon) end
             if s.timeout then s.timeout:SetValue(pick.timeout); s.q:SetValue(pick.quality) end
             if s.wc then s.wc:SetValue(pick.wc) end
+            if s.keep then s.one:Select(pick.skOne and "one" or "raid"); s.start:Select(pick.skStart); s.keep:SetValue(pick.skKeep); s.os:SetValue(pick.skOS) end
             if s.style then s.style:Select(pick.style); s.minBid:SetValue(pick.minBid); s.zs:SetValue(pick.zeroSum) end
             if s.boss then
                 local e = cur() == "epgp"
@@ -332,6 +341,8 @@ local function load()
         decay = P.autoDecay and ((P.dkpDecay or P.epgpDecay) or 10) or 0, day = P.resetDay or 3,
         plus = plus.on == true, srMax = plus.max or 1, srStep = plus.step or 10, srCap = plus.cap or 50,
     }
+    local sko = CC.SuicideKings.Options()
+    pick.skOne, pick.skStart, pick.skKeep, pick.skOS = sko.one, sko.start, sko.keep, sko.os
     local epgp = cur() == "epgp"
     pick.boss = (epgp and RS.bossEP or RS.bossDKP) or 0
 end
@@ -362,6 +373,10 @@ function CC.Wizard.Apply()
     end
     if pick.sys == "sr" and GS.InGuild() then
         GS.SetPlus({ on = pick.plus, max = pick.srMax, step = pick.srStep, cap = pick.srCap })
+    end
+    if pick.sys == "sk" then
+        local SK = CC.SuicideKings
+        SK.SetOption("one", pick.skOne); SK.SetOption("start", pick.skStart); SK.SetOption("keep", pick.skKeep); SK.SetOption("os", pick.skOS)
     end
     if GS.InGuild() then GS.Set(pick.sys) else d.system = pick.sys; CC:Fire("SYSTEM", pick.sys) end
     d.setupDone = true

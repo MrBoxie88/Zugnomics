@@ -146,7 +146,7 @@ local function readRules(r)
     return { style = style, min = num(r.min, 0, 100000, 10), step = num(r.step, 1, 10000, 5), max = num(r.max, 1, 100, 100),
         zs = r.zs == true, scale = num(r.scale, 0.1, 10000, 20), os = num(r.os, 0, 100, 25), base = num(r.base, 0, 100000, 100),
         minEP = num(r.minEP, 0, 1000000, 0), hp = (r.hp == "dkp") and "dkp" or "epgp", hc = r.hc == true, sn = num(r.sn, 0, 30, 10),
-        skl = type(r.skl) == "string" and #r.skl <= 60 and r.skl or nil }
+        skl = type(r.skl) == "string" and #r.skl <= 60 and r.skl or nil, skos = r.skos == true or nil }
 end
 
 ------------------------------------------------------------------------
@@ -299,6 +299,7 @@ function CC:StartSession(links, boss)
             return
         end
         rules.skl = CC.SuicideKings.RaidKey()
+        rules.skos = CC.SuicideKings.Options().os or nil
         CC.SuicideKings.Ensure(rules.skl, CC.Ledger.RaidNames())
     end
     if chargesPoints(sys, rules) and not CC.Ledger.CanEdit() then
@@ -432,8 +433,8 @@ function CC:Award(i, winner, price)
     end
     CC.SendGroup("AW", msg)
     -- Suicide Kings: a Need win drops the winner to the bottom of tonight's raiders
-    if s.sys == "sk" and resp == "NEED" and s.rules and s.rules.skl then
-        CC.SuicideKings.Suicide(s.rules.skl, winner, CC.Ledger.RaidNames())
+    if s.sys == "sk" and s.rules and s.rules.skl and (resp == "NEED" or (resp == "OFF" and s.rules.skos)) then
+        CC.SuicideKings.Suicide(s.rules.skl, winner, CC.SuicideKings.Present())
     end
     local given = winner ~= DISENCHANT and giveMasterLoot(it.link, winner)
     if CC.DB().announce then

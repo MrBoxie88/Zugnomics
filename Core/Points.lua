@@ -244,7 +244,8 @@ function P.Suggest(it, s)
         end
         if not best then return nil, nil, "Nobody wants it yet" end
         local where = bestPos < 999 and ("#" .. bestPos .. " on the " .. (raid or "raid") .. " list") or "not on the list yet (joins at the bottom)"
-        return best, nil, ("%s is %s%s"):format(best, where, bestKey == "NEED" and " · drops to the bottom" or " · off spec, no move")
+        local moves = bestKey == "NEED" or (s.rules and s.rules.skos)
+        return best, nil, ("%s is %s%s"):format(best, where, moves and " · drops to the bottom" or " · off spec, no move")
     elseif sys == "sr" then
         local rolls = P.Rolls(it)
         if not rolls[1] then

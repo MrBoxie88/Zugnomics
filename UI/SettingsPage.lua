@@ -185,6 +185,20 @@ local function build(page)
     x.srCap = W.Stepper(body, 1, 500, 5, function(v) CC.GuildSystem.SetPlus({ cap = v }) end, function(v) return "+" .. v end)
     x.rSrCap = x.srC:Row("Bonus can reach", "Back to zero when they win it or reserve something else", x.srCap)
 
+    -- Suicide Kings: the guild's rules for its lists
+    local SKs = CC.SuicideKings
+    x.skC = W.Card(body, "Suicide Kings", "How the lists move. Officers set these for the whole guild.")
+    x.skOne = W.Segmented(body, { { "raid", "One per raid" }, { "one", "One for all" } }, function(k) SKs.SetOption("one", k == "one"); page.refresh() end, 32)
+    x.skC:Row("Lists", "A list for each raid, or one list shared by every raid", x.skOne)
+    x.skStart = W.Segmented(body, { { "random", "Random" }, { "attendance", "Attendance" }, { "alpha", "A to Z" } }, function(k) SKs.SetOption("start", k) end, 32)
+    x.skC:Row("New lists start", "Also how newcomers join at the bottom", x.skStart)
+    x.skKeep = W.Switch(body, function(v) SKs.SetOption("keep", v) end)
+    x.skC:Row("Absent players keep their spot", "Off: classic SK, everyone below the winner moves up", x.skKeep)
+    x.skBench = W.Switch(body, function(v) SKs.SetOption("bench", v) end)
+    x.skC:Row("Bench counts as here", "Benched players move up like the raid does", x.skBench)
+    x.skOS = W.Switch(body, function(v) SKs.SetOption("os", v) end)
+    x.skC:Row("Off-spec wins move down too", "Off: only a Need win drops the winner", x.skOS)
+
     local RS = CC.RaidNight.Settings()
     local night = W.Card(body, "Raid night", "Written by one officer in the raid, so nothing is paid twice.")
     local autoBoss = W.Switch(body, function(v) RS.autoBoss = v end)
@@ -322,8 +336,9 @@ local function build(page)
         night.desc:SetText(cur and "Written by one officer in the raid, so nothing is paid twice." or "Start time, sign-ups and invites. Attendance is still saved.")
         local plus = CC.GuildSystem.Plus()
         show(x.rSrStep, plus.on); show(x.rSrCap, plus.on)
-        for _, card in ipairs({ council, points, night, io, ml, answers, x.off, x.srC }) do card:Relayout() end
+        for _, card in ipairs({ council, points, night, io, ml, answers, x.off, x.srC, x.skC }) do card:Relayout() end
         x.srC:SetShown(not locked and (sys == "sr" or sys == "hybrid"))
+        x.skC:SetShown(not locked and sys == "sk")
         dkp:SetShown(not locked and sys == "dkp"); epgp:SetShown(not locked and (sys == "epgp" or (sys == "hybrid" and R.hybridPoints == "epgp"))); hyb:SetShown(not locked and sys == "hybrid")
         for _, card in ipairs({ council, ml, night, io }) do card:SetShown(not locked) end
         points:SetShown(not locked and cur ~= nil)
@@ -337,6 +352,7 @@ local function build(page)
             if sys == "dkp" then place(dkp, 1) end
             if sys == "hybrid" then place(hyb, 1) end
             if x.srC:IsShown() then place(x.srC, 1) end
+            if x.skC:IsShown() then place(x.skC, 1) end
             if epgp:IsShown() then place(epgp, 2) end
             place(council, 1); place(answers, 2); place(ml, 2); place(look, 1)
             if points:IsShown() then place(points, y1 <= y2 and 1 or 2) end
@@ -410,6 +426,11 @@ local function build(page)
         local me = CC.Ledger.IsOfficer(CC.Me())
         x.offYou:SetText(GSr.AmGM() and (W.Hex("sunset") .. "Guild master|r") or (me and (W.Hex("mint") .. "Officer|r") or (W.Hex("dim") .. "Raider · loot settings are read-only|r")))
         for key, sw in pairs(x.tabSw) do sw:SetValue(not GSr.IsHidden(key)) end
+        do
+            local o = CC.SuicideKings.Options()
+            x.skOne:Select(o.one and "one" or "raid"); x.skStart:Select(o.start)
+            x.skKeep:SetValue(o.keep); x.skBench:SetValue(o.bench); x.skOS:SetValue(o.os)
+        end
         dkpDecay:SetValue(P.dkpDecay); epDecay:SetValue(P.epgpDecay)
         baseGP:SetValue(P.baseGP); minEP:SetValue(P.minEP)
         layout()

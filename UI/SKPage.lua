@@ -78,7 +78,8 @@ local function build(page)
     function page.refresh()
         -- the raids: known ones, plus any list the guild has
         local raids, seen = {}, {}
-        for _, r in ipairs(KNOWN) do raids[#raids + 1] = r; seen[r] = true end
+        if SK.Options().one then raids[#raids + 1] = SK.ALL; seen[SK.ALL] = true
+        else for _, r in ipairs(KNOWN) do raids[#raids + 1] = r; seen[r] = true end end
         for _, r in ipairs(SK.Raids()) do if not seen[r] then raids[#raids + 1] = r; seen[r] = true end end
         if not raid then
             local here = SK.RaidKey()
@@ -123,7 +124,11 @@ local function build(page)
         local mine = SK.Pos(raid, CC.Me())
         foot:SetText((mine and ("You're #" .. mine .. " of " .. #names .. "  ·  ") or "")
             .. (t and ("Last change " .. date("%a %d %b %H:%M", t) .. (by and (" by " .. by) or "")) or "")
-            .. "  ·  Off-spec wins don't move anyone; players who aren't in the raid keep their spot")
+            .. "  ·  " .. (function()
+                local o = SK.Options()
+                return (o.os and "Off-spec wins move down too" or "Off-spec wins don't move anyone") .. "; "
+                    .. (o.keep and "players who aren't in the raid keep their spot" or "everyone below the winner moves up")
+            end)())
     end
     return page.refresh
 end

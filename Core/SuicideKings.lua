@@ -17,8 +17,38 @@ local function data()
     return d.sk[key()]
 end
 
+------------------------------------------------------------------------
+-- the guild's options (officers set them, everyone follows)
+------------------------------------------------------------------------
+local DEFAULTS = { os = false, keep = true, bench = true, start = "random", one = false }
+SK.ALL = "All raids"
+function SK.Options()
+    local o = data().opt or {}
+    local out = {}
+    for k, v in pairs(DEFAULTS) do if o[k] == nil then out[k] = v else out[k] = o[k] end end
+    return out
+end
+local function cleanOpt(o)
+    o = type(o) == "table" and o or {}
+    return { os = o.os == true, keep = o.keep ~= false, bench = o.bench ~= false,
+        start = (o.start == "attendance" or o.start == "alpha") and o.start or "random", one = o.one == true }
+end
+function SK.SetOption(k, v)
+    if not L.CanEdit() then CC.Print("Only officers can change the Suicide Kings options."); return false end
+    local o = SK.Options()
+    o[k] = v
+    local db = data()
+    db.opt = cleanOpt(o)
+    db.ot = math.max(time(), (db.ot or 0) + 1)
+    if IsInGuild and IsInGuild() then CC.Send("SKO", { o = db.opt, t = db.ot }, "GUILD") end
+    CC:Fire("SK")
+    return true
+end
+
 -- the raid a session is for: the instance you're in, else the next raid night's title
+-- (or the one shared list, when the guild uses a single list for every raid)
 function SK.RaidKey()
+    if SK.Options().one then return SK.ALL end
     local name, kind = nil, nil
     if GetInstanceInfo then name, kind = GetInstanceInfo() end
     if name and name ~= "" and (kind == "raid" or kind == "party") then return name end
@@ -89,10 +119,29 @@ function SK.Ensure(raid, names)
     if #add == 0 and data().lists[raid] then return false end
     local list = {}
     for _, n in ipairs(have) do list[#list + 1] = n end
-    for _, n in ipairs(shuffle(add)) do list[#list + 1] = n end
+    -- how a new list (or newcomers) are ordered: random, most attended first, or A to Z
+    local how = SK.Options().start
+    if how == "alpha" then table.sort(add, function(a, b) return a:lower() < b:lower() end)
+    elseif how == "attendance" then
+        local att = {}
+        for _, n in ipairs(add) do att[n] = (L.Attendance and L.Attendance(n, 60)) or 0 end
+        shuffle(add)   -- ties in random order
+        table.sort(add, function(a, b) return (att[a] or 0) > (att[b] or 0) end)
+    else shuffle(add) end
+    for _, n in ipairs(add) do list[#list + 1] = n end
     return save(raid, list, #have == 0 and "new list" or ("added " .. #add))
 end
 function SK.Shuffle(raid) return save(raid, shuffle(clean(SK.List(raid))), "shuffled") end
+-- who counts as "here" when someone wins: the raid, plus the bench when the guild says so
+function SK.Present()
+    local out = {}
+    for _, n in ipairs(L.RaidNames()) do out[#out + 1] = n end
+    if SK.Options().bench then
+        for _, n in ipairs(L.StandbyNames and L.StandbyNames() or {}) do out[#out + 1] = n end
+        for _, n in ipairs(CC.RaidNight and CC.RaidNight.Bench and CC.RaidNight.Bench() or {}) do out[#out + 1] = n end
+    end
+    return out
+end
 function SK.Add(raid, name)
     if SK.Pos(raid, name) then return false end
     local list = clean(SK.List(raid))
@@ -118,6 +167,8 @@ end
 -- here below the winner moves up one of those spots. Absent players don't move.
 function SK.Suicide(raid, winner, present)
     local list = clean(SK.List(raid))
+    -- classic Suicide Kings: everyone below the winner moves up, here or not
+    if not SK.Options().keep then present = list end
     if not SK.Pos(raid, winner) then list[#list + 1] = CC.Short(winner) end
     local here = {}
     for _, n in ipairs(present or {}) do here[CC.Short(n):lower()] = true end
@@ -157,6 +208,12 @@ end
 -- sharing: officers send their lists; newer wins
 ------------------------------------------------------------------------
 CC:On("COMM", function(kind, d, who, channel)
+    if kind == "SKO" and channel ~= "LOCAL" and who ~= CC.Me() and type(d) == "table" and L.IsOfficer(who) then
+        local t = tonumber(d.t) or 0
+        local db = data()
+        if t > (db.ot or 0) then db.opt, db.ot = cleanOpt(d.o), t; CC:Fire("SK") end
+        return
+    end
     if kind ~= "SK" or channel == "LOCAL" or who == CC.Me() or type(d) ~= "table" then return end
     if type(d.r) ~= "string" or #d.r > 60 or type(d.n) ~= "table" then return end
     if not L.IsOfficer(who) then return end
@@ -170,5 +227,7 @@ CC:On("LOGIN", function()
     C_Timer.After(55 + math.random(0, 20), function()
         if not L.CanEdit() then return end
         for _, r in ipairs(SK.Raids()) do share(r) end
+        local db = data()
+        if db.opt and db.ot then CC.Send("SKO", { o = db.opt, t = db.ot }, "GUILD") end
     end)
 end)

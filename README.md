@@ -126,7 +126,7 @@ Barrow Deeps (10), Hyjal Summit (20) and Onyxia's Lair (40). More as they releas
 
 ## Install
 
-Through the CurseForge app, or download the zip from [Releases](https://github.com/MrBoxie88/coconomics/releases) and put the `Zugnomics` folder in `World of Warcraft\_forever_\Interface\AddOns`.
+Through the CurseForge app, or download the zip from [Releases](https://github.com/MrBoxie88/Zugnomics/releases) and put the `Zugnomics` folder in `World of Warcraft\_forever_\Interface\AddOns`.
 
 Works with FojjiCore when it's installed (BiS lists, loot tables, attendance, recipes), but doesn't need it. Formerly **Coconomics**: it works alongside players still on older versions.
 

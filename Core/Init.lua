@@ -9,7 +9,7 @@ end
 -- where players get updates
 CC.DOWNLOAD = {
     { "CurseForge", "https://www.curseforge.com/wow/addons/coconomics" },
-    { "GitHub", "https://github.com/MrBoxie88/coconomics/releases" },
+    { "GitHub", "https://github.com/MrBoxie88/Zugnomics/releases" },
 }
 -- FojjiCore is optional: when it is loaded we borrow its BiS lists and attendance
 local function Fojji() return FojjiCoreNS end

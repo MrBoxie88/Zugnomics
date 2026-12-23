@@ -12,7 +12,7 @@ local pick = {}
 local STEPS = { "Loot system", "Officers", "Settings", "Discord", "Done" }
 local QUALITY = { [2] = "Uncommon", [3] = "Rare", [4] = "Epic", [5] = "Legendary" }
 local TITLE3 = { council = "Loot council", dkp = "DKP", epgp = "EP/GP", hybrid = "Council + points", sr = "Soft reserve" }
-local BOT_LINK = "https://github.com/MrBoxie88/coconomics/tree/main/companion"
+local BOT_LINK = "https://github.com/MrBoxie88/Zugnomics/tree/main/companion"
 
 local function usesPoints() return pick.sys == "dkp" or pick.sys == "epgp" or pick.sys == "hybrid" end
 local function cur()

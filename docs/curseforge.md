@@ -1,4 +1,4 @@
-![Zugnomics](https://raw.githubusercontent.com/MrBoxie88/coconomics/main/docs/images/logo.png)
+![Zugnomics](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/images/logo.png)
 
 # Zugnomics · Loot Economy for WoW Forever
 
@@ -10,7 +10,7 @@ Built by the guild **Zug** for WoW Forever. Officers pick the guild's loot syste
 
 ---
 
-## ![](https://raw.githubusercontent.com/MrBoxie88/coconomics/main/docs/images/session.png) Live loot
+## ![](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/images/session.png) Live loot
 
 Every item from a boss goes up at once. Raiders answer, the council votes or players bid, and Zugnomics suggests the winner.
 
@@ -21,13 +21,13 @@ Every item from a boss goes up at once. Raiders answer, the council votes or pla
 - 🎲 **Soft reserve** with **SR+**, and softres.it import
 - Re-award and refund, tier tokens, auto-pass and trade timers
 
-## ![](https://raw.githubusercontent.com/MrBoxie88/coconomics/main/docs/images/plan.png) Loot plan
+## ![](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/images/plan.png) Loot plan
 
 - Wishlists and priority lists, with **BiS import** from That's My BiS and FojjiCore
 - What drops from each boss, and who has it reserved tonight
 - Search every raid's loot
 
-## ![](https://raw.githubusercontent.com/MrBoxie88/coconomics/main/docs/images/signups.png) Sign-ups and raid night
+## ![](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/images/signups.png) Sign-ups and raid night
 
 - 📅 **Calendar**: officers right-click a day to post a raid, and each day is colored by your answer. You can still sign up after a raid fills, in case someone doesn't show
 - 🔗 **Raid-Helper import**: paste an event's JSON and the raid comes in with everyone's class, role and answer. Discord names that aren't characters are linked once and remembered
@@ -36,26 +36,26 @@ Every item from a boss goes up at once. Raiders answer, the council votes or pla
 - ⚔️ **Boss kills recorded automatically**: the Tonight bar fills boss by boss, and the night report is one click away
 - Click a raid's note to copy it (Discord links, guides)
 
-## ![](https://raw.githubusercontent.com/MrBoxie88/coconomics/main/docs/images/roster.png) Roster
+## ![](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/images/roster.png) Roster
 
 - Every guild member's gear as a character sheet, plus their talents and raid record (attendance, loot, attunements, notes)
 - Raiders listed first, then the rest of the guild
 - Your own page shows your 3D character
 
-## ![](https://raw.githubusercontent.com/MrBoxie88/coconomics/main/docs/images/professions.png) Professions
+## ![](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/images/professions.png) Professions
 
 - 🔍 **"Who can make…"** across the whole guild: search an item, or a kind like *gloves*
 - 📂 Recipes grouped by **category** (Helms, Gloves, Elixirs, Potions…) under headers you can fold
 - Filter by profession, hover for materials, click to whisper the first crafter online
 - Recipes are saved when you open a profession window, or automatically with FojjiCore Professions
 
-## ![](https://raw.githubusercontent.com/MrBoxie88/coconomics/main/docs/images/standings.png) Standings, history and stats
+## ![](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/images/standings.png) Standings, history and stats
 
 - **Standings** and **Ledger** for the point systems: an append-only record synced between officers, with forgery protection
 - **Loot history**: every award, searchable, exportable to CSV and Discord
 - **My stats**: your points, attendance, items won and wishlist
 
-## ![](https://raw.githubusercontent.com/MrBoxie88/coconomics/main/docs/images/settings.png) Built for guilds
+## ![](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/images/settings.png) Built for guilds
 
 - 🧭 **Setup wizard**: loot system, officers, settings, Discord
 - 🔒 **Only officers and the GM change settings**. The GM can add officers by name, and **hide tabs** the guild doesn't use, for everyone
@@ -81,7 +81,7 @@ Every item from a boss goes up at once. Raiders answer, the council votes or pla
 
 **No addon?** Whisper the loot master: `loot`, `need`, `1 os`, `pass all`, `bid 50 on 1`, `sr [item]`, `help`. Whisper an officer: `dkp`, `signup coming tank`, `bench`, `inv`.
 
-📖 Every command is in the [full list on GitHub](https://github.com/MrBoxie88/coconomics#slash-commands).
+📖 Every command is in the [full list on GitHub](https://github.com/MrBoxie88/Zugnomics#slash-commands).
 
 ---
 
@@ -97,6 +97,6 @@ More as they release.
 
 ## 🐛 Feedback
 
-Found a bug or have an idea? [Open an issue on GitHub](https://github.com/MrBoxie88/coconomics/issues).
+Found a bug or have an idea? [Open an issue on GitHub](https://github.com/MrBoxie88/Zugnomics/issues).
 
 *Formerly **Coconomics**. Works alongside players still on older versions.*

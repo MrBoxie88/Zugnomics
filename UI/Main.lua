@@ -18,8 +18,8 @@ CC.SYSTEMS = SYSTEMS
 -- key, label, icon, build(page) -> refresh fn; soon = shown but not clickable yet
 -- pages with a painted icon in Media/Icons (page-<key>.tga)
 -- painted art for a new page: add the key here and drop Media/Icons/page-<key>.tga in (then remove it from PAGE_TEX)
-local PAGE_TEX = { sk = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01" }
-local PAGE_ART = { professions = true, session = true, plan = true, signups = true, roster = true, standings = true, ledger = true, history = true, stats = true, settings = true }
+local PAGE_TEX = {}
+local PAGE_ART = { sk = true, professions = true, session = true, plan = true, signups = true, roster = true, standings = true, ledger = true, history = true, stats = true, settings = true }
 function CC.RegisterPage(key, label, icon, build, soon)
     PAGES[key] = { key = key, label = label, icon = icon, build = build, soon = soon }
     ORDER[#ORDER + 1] = key

@@ -668,8 +668,8 @@ function W.CopyBox(title, text, hint)
         field:SetPoint("TOPLEFT", copy.hint, "BOTTOMLEFT", 0, -12); field:SetPoint("RIGHT", copy, "RIGHT", -20, 0)
         field:SetPoint("BOTTOM", copy, "BOTTOM", 0, 20)
         W.Box(field, "deep", "border", 8)
-        local sf = CreateFrame("ScrollFrame", nil, field, "UIPanelScrollFrameTemplate")
-        sf:SetPoint("TOPLEFT", 10, -10); sf:SetPoint("BOTTOMRIGHT", -28, 10)
+        local sf = W.ScrollArea(field)
+        sf:SetPoint("TOPLEFT", 10, -10); sf:SetPoint("BOTTOMRIGHT", -16, 10)
         local e = CreateFrame("EditBox", nil, sf)
         e:SetMultiLine(true); e:SetAutoFocus(false); e:SetMaxLetters(0)
         e:SetFont(W.Font("mono"), 11, ""); e:SetTextColor(W.Color("sub"))
@@ -687,6 +687,53 @@ function W.CopyBox(title, text, hint)
     copy:Show()
     copy.edit:SetFocus()
     copy.edit:HighlightText()
+end
+
+------------------------------------------------------------------------
+-- a scrolling text area with the kit's thin bar (in place of the game's grey scroll bar):
+-- the mouse wheel scrolls it, and the view follows the cursor while typing
+------------------------------------------------------------------------
+function W.ScrollArea(parent)
+    local sf = CreateFrame("ScrollFrame", nil, parent)
+    sf:EnableMouseWheel(true)
+    local bar = sf:CreateTexture(nil, "OVERLAY")
+    bar:SetTexture(WHITE); bar:SetVertexColor(W.Color("border")); bar:SetWidth(3)
+    bar:Hide()
+    local function update()
+        local range, h = sf:GetVerticalScrollRange() or 0, sf:GetHeight() or 0
+        if range <= 1 or h <= 0 then bar:Hide(); return end
+        local bh = math.max(24, h * h / (h + range))
+        bar:SetHeight(bh)
+        bar:ClearAllPoints()
+        bar:SetPoint("TOPRIGHT", sf, "TOPRIGHT", 8, -((h - bh) * (sf:GetVerticalScroll() or 0) / range))
+        bar:Show()
+    end
+    local function scrollTo(v)
+        sf:SetVerticalScroll(math.max(0, math.min(sf:GetVerticalScrollRange() or 0, v)))
+        update()
+    end
+    sf:SetScript("OnMouseWheel", function(_, delta) scrollTo((sf:GetVerticalScroll() or 0) - delta * 36) end)
+    sf:SetScript("OnScrollRangeChanged", update)
+    sf:SetScript("OnVerticalScroll", update)
+    sf:SetScript("OnSizeChanged", function(self, w)
+        local c = self:GetScrollChild()
+        if c and w and w > 0 then c:SetWidth(w) end
+        update()
+    end)
+    local setChild = sf.SetScrollChild
+    function sf:SetScrollChild(child)
+        setChild(self, child)
+        if child.HookScript and child:IsObjectType("EditBox") then
+            -- keep the line being typed in view
+            child:HookScript("OnCursorChanged", function(_, _, y, _, ch)
+                local top, h = sf:GetVerticalScroll() or 0, sf:GetHeight() or 0
+                y = -(y or 0)
+                if y < top then scrollTo(y) elseif y + (ch or 0) > top + h then scrollTo(y + (ch or 0) - h) end
+            end)
+            child:HookScript("OnTextChanged", function() C_Timer.After(0, update) end)
+        end
+    end
+    return sf
 end
 
 ------------------------------------------------------------------------
@@ -810,8 +857,8 @@ function W.Paste(title, hint, okLabel, onOk)
         local field = CreateFrame("Frame", nil, paste)
         field:SetPoint("TOPLEFT", 20, -84); field:SetPoint("BOTTOMRIGHT", -20, 74)
         W.Box(field, "deep", "border", 8)
-        local sf = CreateFrame("ScrollFrame", nil, field, "UIPanelScrollFrameTemplate")
-        sf:SetPoint("TOPLEFT", 10, -10); sf:SetPoint("BOTTOMRIGHT", -28, 10)
+        local sf = W.ScrollArea(field)
+        sf:SetPoint("TOPLEFT", 10, -10); sf:SetPoint("BOTTOMRIGHT", -16, 10)
         local e = CreateFrame("EditBox", nil, sf)
         e:SetMultiLine(true); e:SetAutoFocus(false); e:SetMaxLetters(0)
         e:SetFont(W.Font("mono"), 11, ""); e:SetTextColor(W.Color("sub"))

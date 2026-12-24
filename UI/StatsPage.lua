@@ -114,8 +114,9 @@ local function build(page)
 
     local function layout()
         local w = (page:GetWidth() or 1000) - 330 - 44
-        local pts = CC.GuildSystem.UsesPoints()
-        local n = pts and 5 or 3
+        -- five tiles for every system: guilds without points get their own first two (SK list, BiS)
+        local pts = true
+        local n = 5
         local bw = (w - 12 * (n - 1)) / n
         for i, b in ipairs(tiles) do
             local k = pts and i or i - 2

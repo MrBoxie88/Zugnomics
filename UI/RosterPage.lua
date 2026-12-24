@@ -236,13 +236,15 @@ local function build(page)
         -- the 3D character is yours only: the game can't draw a player it can't see
         local mine = CC.SameName(m.name, CC.Me())
         if G.model then
-            -- set the character once per player: setting it again on every refresh reloads it (it blinks)
-            -- set once: setting it again on every refresh reloads it (it blinks)
-            if mine and not G.model:IsShown() then
+            -- set once: setting it again on every refresh reloads it (it blinks). A new model frame
+            -- starts out shown but empty, so "shown" can't tell us it has been set: a flag does
+            if mine and not G.modelSet then
                 G.model:Show()
                 pcall(G.model.SetUnit, G.model, "player")
+                G.modelSet = true
             elseif not mine then
                 G.model:Hide()
+                G.modelSet = nil
             end
         end
         G.sum:SetText(p and p.il and string.format("%.1f", p.il) or "")

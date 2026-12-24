@@ -623,7 +623,7 @@ local function build(page)
             local list = CC.SuicideKings.List(raid)
             facts = {
                 { "LIST", raid .. " · " .. #list .. " players", "text" },
-                { "RULE", ru.skos and "Highest wins and drops down" or "Need: highest wins, drops down · off spec: no move", "text" },
+                { "RULE", ru.skos and "Highest wins, drops down" or "Need wins, drops down", "text" },
                 { "TOP", P.suggest and (P.suggest .. (CC.SuicideKings.Pos(raid, P.suggest) and (" · #" .. CC.SuicideKings.Pos(raid, P.suggest)) or "")) or "Nobody wants it yet", P.suggest and "lagoonText" or "dim" },
                 { "TIME LEFT", "", "sunset" },
             }

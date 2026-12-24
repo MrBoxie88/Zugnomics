@@ -427,9 +427,11 @@ local function build(page)
         local o = int.override
         local meta = {}
         if d.boss then meta[#meta + 1] = W.Hex("sub") .. d.boss .. "|r" end
-        if loc and loc ~= "" then meta[#meta + 1] = CC.SlotName(loc) end
+        local slotName = loc and loc ~= "" and CC.SlotName(loc) or nil
+        if slotName and slotName ~= "" then meta[#meta + 1] = slotName end
         if ilvl and ilvl > 0 then meta[#meta + 1] = "ilvl " .. ilvl end
-        if gp and CC.GuildSystem.UsesPoints() then meta[#meta + 1] = (over and W.Hex("sunset") or "") .. CC.FmtPoints(gp) .. " GP" .. (over and "|r" or "") end
+        -- GP is an EP/GP cost: a DKP guild doesn't see it
+        if gp and CC.GuildSystem.PointsKind() == "epgp" then meta[#meta + 1] = (over and W.Hex("sunset") or "") .. CC.FmtPoints(gp) .. " GP" .. (over and "|r" or "") end
         if o and o.min then meta[#meta + 1] = W.Hex("sunset") .. "min bid " .. o.min .. "|r" end
         if d.seen then meta[#meta + 1] = W.Hex("mint") .. "seen dropping|r" end
         row.m:SetText(table.concat(meta, " · "))

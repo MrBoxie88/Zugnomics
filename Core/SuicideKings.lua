@@ -111,11 +111,29 @@ local function save(raid, names, why)
 end
 SK.Set = save
 
+-- raid names come without surnames: use the guild's full name when exactly one member matches
+local function fullName(n)
+    if CC.HasSurname and CC.HasSurname(n) then return n end
+    if CC.SameName(n, CC.Me()) then return CC.Me() end
+    local found
+    for _, m in ipairs(CC.Roster and CC.Roster.Members and CC.Roster.Members() or {}) do
+        if CC.FirstName(m.name):lower() == n:lower() then
+            if found then return n end   -- two members share the first name: keep it as it is
+            found = CC.Short(m.name)
+        end
+    end
+    return found or n
+end
+SK.FullName = fullName
+
 -- a new list in random order, or newcomers added at the bottom (also in random order)
 function SK.Ensure(raid, names)
     local have = SK.List(raid)
     local add = {}
-    for _, n in ipairs(clean(names)) do if not SK.Pos(raid, n) then add[#add + 1] = n end end
+    for _, n in ipairs(clean(names)) do
+        n = fullName(n)
+        if not SK.Pos(raid, n) then add[#add + 1] = n end
+    end
     if #add == 0 and data().lists[raid] then return false end
     local list = {}
     for _, n in ipairs(have) do list[#list + 1] = n end

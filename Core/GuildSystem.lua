@@ -154,6 +154,13 @@ function GS.UsesPoints(sys)
     sys = sys or CC.DB().system
     return sys == "dkp" or sys == "epgp" or sys == "hybrid"
 end
+-- the one kind of points the guild uses: "dkp", "epgp", or nil for systems without points
+function GS.PointsKind(sys)
+    sys = sys or CC.DB().system
+    if sys == "dkp" or sys == "epgp" then return sys end
+    if sys == "hybrid" then return (CC.Points.Rules().hybridPoints == "dkp") and "dkp" or "epgp" end
+    return nil
+end
 
 local function apply(sys, by, t, quiet)
     local g = GS.Data()

@@ -25,8 +25,7 @@ local function build(page)
     W.Tip(disc, "Copy for Discord", "A ready-made standings table to paste into your Discord.")
     disc:SetScript("OnClick", function() CC.Discord.ShowStandings(mode) end)
     head:AddRight(W.Input(page, 190, "Search players", nil, function(t) filter = CC.Trim(t):lower(); page.refresh() end))
-    local seg = W.Segmented(head, { { "dkp", "DKP" }, { "epgp", "EP/GP" } }, function(k) mode = k; page.refresh() end)
-    seg:SetPoint("LEFT", head.title, "RIGHT", 18, 0)
+    -- DKP or EP/GP: whichever the guild uses, never both
 
     -- right: the selected player
     local aside = CreateFrame("Frame", nil, page)
@@ -275,8 +274,9 @@ local function build(page)
     end)
 
     function page.refresh()
+        mode = CC.GuildSystem.PointsKind() or "dkp"
+        head.sub:SetText((mode == "dkp" and "DKP" or "EP/GP") .. " · worked out from the ledger")
         layout()
-        seg:Select(mode)
         colsD:SetShown(mode == "dkp"); colsE:SetShown(mode == "epgp")
         decay:SetUsable(L.CanEdit())
         local P = L.Settings()

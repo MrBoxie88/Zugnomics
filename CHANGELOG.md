@@ -6,6 +6,7 @@
 - Hard reserves: officers right-click an item in the Loot plan and give it to one player ahead of time. Everyone sees it (in the Loot plan and on the loot popup), the council still votes, and the suggestion puts the hard reserve first. It clears when that player gets the item
 - Officer notes: right-click an item in the Loot plan to leave a note ("tanks first", "save for Bob"). Only officers see it, in the Loot plan and on the live session when the item drops
 - The Loot plan's right-click is now a small menu: priority list, hard reserve, officer note, price
+- DKP and EP/GP are kept apart: Standings, the Ledger and My stats only show the points your guild uses (the DKP / EP/GP switch on Standings is gone, the Ledger only awards and lists your kind, and My stats shows your last 30 days instead of the other system). Guilds without points see their own tiles on My stats
 - Suicide Kings options (Settings, and the setup wizard): one list per raid or one for all raids; new lists start in random order, by attendance or A to Z; absent players keep their spot or classic SK (everyone below the winner moves up); the bench counts as here; off-spec wins move down too
 ## 0.13.1
 

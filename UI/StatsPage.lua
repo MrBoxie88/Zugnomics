@@ -165,7 +165,40 @@ local function build(page)
             { "ITEMS · 30 DAYS", tostring(counts and counts.items or 0), allTime .. " all time" .. (counts and counts.bis > 0 and (" · " .. counts.bis .. " BiS") or ""), "text" },
             { "LAST RAID", L.LastSeen(me) and CC.Ago(L.LastSeen(me)) or "—", "BiS " .. (CC.MyBiSProgress() or 0) .. "% done", "text" },
         }
-        if sys == "epgp" then T[1], T[2] = T[2], T[1] end
+        -- only the guild's own points: DKP or EP/GP, never both
+        local kind = CC.GuildSystem.PointsKind(sys)
+        if kind == "epgp" then T[1], T[2] = T[2], T[1] end
+        if kind then
+            local since, earned, spent = time() - 30 * 86400, 0, 0
+            for _, e in ipairs(L.Sorted()) do
+                if e.t and e.t >= since and e.k ~= "decay" and e.n and e.w and not L.IsUndone(e.id) then
+                    local hit = false
+                    for _, n in ipairs(e.w) do if CC.SameName(n, me) or CC.SameName(n, L.MainOf and L.MainOf(me) or me) then hit = true end end
+                    if hit then
+                        if kind == "dkp" and e.c == "dkp" then if e.n > 0 then earned = earned + e.n else spent = spent - e.n end
+                        elseif kind == "epgp" and e.c == "ep" then earned = earned + e.n
+                        elseif kind == "epgp" and e.c == "gp" then spent = spent + e.n end
+                    end
+                end
+            end
+            local unit = kind == "dkp" and " DKP" or ""
+            T[2] = { kind == "dkp" and "LAST 30 DAYS" or "EP / GP · 30 DAYS",
+                kind == "dkp" and ("+" .. CC.FmtPoints(earned) .. " / -" .. CC.FmtPoints(spent)) or ("+" .. CC.FmtPoints(earned) .. " / +" .. CC.FmtPoints(spent)),
+                kind == "dkp" and ("earned / spent" .. unit) or "EP earned / GP taken", "lagoonText" }
+        else
+            -- no points: what this loot system has instead
+            if sys == "sk" then
+                local SK, best = CC.SuicideKings, nil
+                for _, raid in ipairs(SK.Raids()) do
+                    local k = SK.Pos(raid, me)
+                    if k and (not best or k < best[1]) then best = { k, raid, #SK.List(raid) } end
+                end
+                T[1] = { "SK LIST", best and ("#" .. best[1]) or "—", best and (best[2] .. " · of " .. best[3]) or "you join at your first raid", "sunset" }
+            else
+                T[1] = { "ITEMS · ALL TIME", tostring(allTime), "since you joined", "sunset" }
+            end
+            T[2] = { "BIS DONE", (CC.MyBiSProgress() or 0) .. "%", "of your BiS list", "lagoonText" }
+        end
         for i, t in ipairs(T) do tiles[i].k:SetText(t[1]); tiles[i].v:SetText(t[2]); tiles[i].v:SetTextColor(W.Color(t[4])); tiles[i].n:SetText(t[3]) end
 
         local wl = {}

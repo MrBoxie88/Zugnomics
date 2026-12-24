@@ -13,6 +13,7 @@ local QUICK = { 5, 10, 25, -10 }
 local prefill -- names and currency handed over from Standings
 
 local function build(page)
+    local kind, ours = "dkp", nil
     local filter = ""
     local head = CC.PageHeader(page, "Ledger", "Every point change, who made it and why")
     local exp = head:AddRight(W.Button(page, "Export CSV", 108, 36, "ghost"))
@@ -33,8 +34,11 @@ local function build(page)
         local c = W.Text(aside, 10, "dim", "bold"); c:SetPoint("TOPLEFT", 20, y); c:SetText(text); return c
     end
     cap("POINTS", -58)
-    local segCur = W.Segmented(aside, { { "dkp", "DKP" }, { "ep", "EP" }, { "gp", "GP" } }, function(k) F.cur = k; page.refresh() end, 32)
-    segCur:SetPoint("TOPLEFT", 20, -74)
+    -- only the guild's own points: DKP, or EP and GP
+    local segDKP = W.Segmented(aside, { { "dkp", "DKP" } }, function(k) F.cur = k; page.refresh() end, 32)
+    segDKP:SetPoint("TOPLEFT", 20, -74)
+    local segEP = W.Segmented(aside, { { "ep", "EP" }, { "gp", "GP" } }, function(k) F.cur = k; page.refresh() end, 32)
+    segEP:SetPoint("TOPLEFT", 20, -74)
     cap("TO", -120)
     local segTo = W.Segmented(aside, { { "raid", "Raid" }, { "standby", "Standby" }, { "names", "Names" } }, function(k) F.target = k; page.refresh() end, 32)
     segTo:SetPoint("TOPLEFT", 20, -136)
@@ -170,14 +174,24 @@ local function build(page)
     exp:SetScript("OnClick", function()
         local out = { "date,type,players,change,currency,reason,item,by,undone" }
         for _, e in ipairs(L.Sorted()) do
+          if ours(e) then
             local who = e.k == "decay" and "everyone" or (e.w and table.concat(e.w, " ") or "")
             out[#out + 1] = table.concat({ date("%Y-%m-%d %H:%M", e.t), e.k, '"' .. who .. '"', e.n or "", e.c or "",
                 '"' .. (L.Describe(e):gsub('"', "'")) .. '"', e.l and ('"' .. CC.ItemName(e.l) .. '"') or "", e.a, L.IsUndone(e.id) and "yes" or "" }, ",")
+          end
         end
         W.CopyBox("Ledger", table.concat(out, "\n"))
     end)
 
+    -- the entries for the guild's kind of points (entries with no points, like undo, always show)
+    function ours(e)
+        if not e.c then return true end
+        if kind == "dkp" then return e.c == "dkp" end
+        return e.c == "ep" or e.c == "gp" or e.c == "epgp"
+    end
     function page.refresh()
+        kind = CC.GuildSystem.PointsKind() or "dkp"
+        if kind == "dkp" then F.cur = "dkp" elseif F.cur == "dkp" then F.cur = "ep" end
         if prefill then
             F.target = "names"; F.cur = prefill.cur or F.cur
             names:SetValue(table.concat(prefill.names, ", "))
@@ -190,14 +204,15 @@ local function build(page)
             local e = all[i]
             if e.k == "att" then e = nil end
             local hay = e and ((e.r or "") .. " " .. (e.w and table.concat(e.w, " ") or "") .. " " .. e.a .. " " .. (e.l and CC.ItemName(e.l) or "")):lower()
-            if e and (filter == "" or hay:find(filter, 1, true)) then rows[#rows + 1] = e end
+            if e and ours(e) and (filter == "" or hay:find(filter, 1, true)) then rows[#rows + 1] = e end
         end
         list:SetData(rows)
         empty:SetText(#rows == 0 and (L.Ready() and (filter ~= "" and "Nothing matches that search." or "The ledger is empty. Award some points on the right to start it.") or "Join a guild to keep a points ledger.") or "")
 
         -- the form
         local can = L.CanEdit()
-        segCur:Select(F.cur)
+        segDKP:SetShown(kind == "dkp"); segEP:SetShown(kind ~= "dkp")
+        if kind == "dkp" then segDKP:Select(F.cur) else segEP:Select(F.cur) end
         segTo:Select(F.target)
         names:SetShown(F.target == "names")
         standby:SetShown(F.target == "standby")

@@ -41,7 +41,8 @@ local function build(page)
         c.radio:SetPoint("TOPRIGHT", -14, -14)
         c.dot = c:CreateTexture(nil, "OVERLAY"); c.dot:SetTexture(W.MEDIA .. "circle"); c.dot:SetSize(8, 8)
         c.dot:SetPoint("CENTER", c.radio, "CENTER"); c.dot:SetVertexColor(W.Color("lagoon"))
-        c.title = W.Text(c, 16, "text", "head"); c.title:SetPoint("TOPLEFT", 16, -16); c.title:SetText(sc[2])
+        c.title = W.Text(c, 16, "text", "head"); c.title:SetPoint("TOPLEFT", 16, -16); c.title:SetPoint("RIGHT", c.radio, "LEFT", -6, 0)
+        c.title:SetWordWrap(false); c.title:SetText(sc[2])
         c.body = W.Text(c, 11, "dim"); c.body:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -8); c.body:SetPoint("RIGHT", -16, 0)
         c.body:SetWordWrap(true); c.body:SetJustifyV("TOP"); c.body:SetText(sc[3])
         c.tag = W.Pill(c, 10); c.tag:SetPoint("BOTTOMLEFT", 14, 14)
@@ -294,6 +295,13 @@ local function build(page)
         local cw = (inner - 12 * (#cards - 1)) / #cards
         for i, c in ipairs(cards) do
             c:ClearAllPoints(); c:SetPoint("TOPLEFT", 24 + (i - 1) * (cw + 12), -42); c:SetWidth(cw)
+            -- a long title steps down a size or two so it stays clear of the round mark
+            local font, _, flags = c.title:GetFont()
+            local room = cw - 16 - 36
+            for _, size in ipairs({ 16, 15, 14, 13, 12 }) do
+                c.title:SetFont(font, size, flags)
+                if c.title:GetStringWidth() <= room then break end
+            end
         end
         local half = (inner - 16) / 2
         local y1, y2 = 192, 192

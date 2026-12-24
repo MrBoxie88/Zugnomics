@@ -24,7 +24,7 @@ end
 -- the Discord bot: what it is and where to get it (also used by Settings)
 function CC.ShowBotInfo()
     CC.W.CopyBox("Zugnomics bot for Discord", BOT_LINK,
-        "Copy the link, download the bot from it and run it on an officer's PC. Then type /zugnomics setup in your Discord and the bot asks the rest.")
+        "Copy the link, download the bot from it and run it on an officer's PC.\nThen type /zugnomics setup in Discord, and the bot asks the rest.")
 end
 
 local function build()

@@ -190,6 +190,13 @@ local function build(page)
     if okM and model then
         model:SetPoint("TOP", 0, -6); model:SetSize(180, 270)
         G.model = model
+        -- change gear and the model follows (only while your page is up; otherwise it reloads when you open it)
+        pcall(model.RegisterEvent, model, "PLAYER_EQUIPMENT_CHANGED")
+        pcall(model.RegisterUnitEvent, model, "UNIT_MODEL_CHANGED", "player")
+        model:SetScript("OnEvent", function(self)
+            if not G.modelSet then return end
+            if self:IsVisible() then pcall(self.SetUnit, self, "player") else G.modelSet = nil end
+        end)
     end
     G.sum = W.Text(G, 26, "text", "head", "CENTER"); G.sum:SetPoint("BOTTOM", G, "BOTTOM", 0, 92)
     G.sumCap = W.Text(G, 10, "dim", "body", "CENTER"); G.sumCap:SetPoint("TOP", G.sum, "BOTTOM", 0, -2); G.sumCap:SetWidth(180)

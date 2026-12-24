@@ -1,5 +1,12 @@
 # Zugnomics
 
+## 0.14.1
+
+- Loot popup: tags that don't fit on the line drop out instead of running off the edge; under Suicide Kings your list spot ("List #2 of 3") shows next to the BiS tag
+- Roster: your 3D character follows when you change gear
+- SK list: names are in class colors for everyone in the guild, also players the addon hasn't seen yet
+- Text boxes (copy, Raid-Helper paste, import, assignments) scroll with the thin Zugnomics bar instead of the game's grey scroll bar
+- The bot link's copy box is small, so it no longer covers the setup wizard's Finish button; its help text wraps cleanly
 ## 0.14.0
 
 - New loot system: Suicide Kings. One list per raid, in random order to start. Whoever wants an item (Need) and is highest on the list wins it and drops to the bottom of tonight's raiders; players who aren't in the raid keep their spot. Off-spec wins don't move anyone. The new SK list page shows each raid's list; officers can move players, add them, add the whole raid group or shuffle. Whisper "dkp" to see where you stand

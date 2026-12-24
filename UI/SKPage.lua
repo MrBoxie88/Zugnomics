@@ -60,7 +60,7 @@ local function build(page)
         local me = CC.SameName(d.name, CC.Me())
         if me then row.sel:Show() else row.sel:Hide() end
         row.pos:SetText(d.pos)
-        row.name:SetText(CC.Colored(d.name, CC.ClassOf(d.name)) .. (me and (W.Hex("mute") .. "  you|r") or ""))
+        row.name:SetText(CC.Colored(d.name, d.class or CC.ClassOf(d.name)) .. (me and (W.Hex("mute") .. "  you|r") or ""))
         row.here:SetText(d.here and (W.Hex("mint") .. "in the raid|r") or (d.online and (W.Hex("dim") .. "online|r") or ""))
         local edit = L.CanEdit()
         row.act:SetShown(edit)
@@ -106,11 +106,19 @@ local function build(page)
         shuffle:SetUsable(#names > 1)
         local inRaid, online = {}, {}
         for _, n in ipairs(L.RaidNames()) do inRaid[CC.Short(n):lower()] = true end
-        for _, m in ipairs(CC.Roster and CC.Roster.Members and CC.Roster.Members() or {}) do if m.online then online[CC.Short(m.name):lower()] = true end end
+        -- the guild roster gives online players and classes, also for players the addon hasn't seen yet
+        local class = {}
+        for _, m in ipairs(CC.Roster and CC.Roster.Members and CC.Roster.Members() or {}) do
+            local full = CC.Short(m.name):lower()
+            if m.online then online[full] = true; online[CC.FirstName(full)] = true end
+            if m.class then class[full] = m.class; class[CC.FirstName(full)] = class[CC.FirstName(full)] or m.class end
+        end
         local rows = {}
         for k, n in ipairs(names) do
             if filter == "" or n:lower():find(filter, 1, true) then
-                rows[#rows + 1] = { pos = k, name = n, here = inRaid[n:lower()], online = online[n:lower()] }
+                local low = n:lower()
+                rows[#rows + 1] = { pos = k, name = n, here = inRaid[low] or inRaid[CC.FirstName(low)], online = online[low],
+                    class = class[low] or class[CC.FirstName(low)] }
             end
         end
         list:SetData(rows)

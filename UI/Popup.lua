@@ -154,7 +154,7 @@ local function build()
         else
             row.tagGain:Hide()
         end
-        if g.b then row.tagBis:Set("On your BiS list", W.Color("crown")); row.tagBis:Show() else row.tagBis:Hide() end
+        if g.b then row.tagBis:Set((s and s.sys) == "sk" and "BiS" or "On your BiS list", W.Color("crown")); row.tagBis:Show() else row.tagBis:Hide() end
         local sys = s and s.sys or "council"
         local P = CC.Points
         row.tagCost:Hide()
@@ -170,7 +170,7 @@ local function build()
             -- Suicide Kings: where I stand on tonight's list
             local SK = CC.SuicideKings
             local k = SK.Pos(s.rules.skl, CC.Me())
-            row.tagCost:Set(k and ("You're #" .. k .. " of " .. #SK.List(s.rules.skl) .. " · Need moves you to the bottom") or "Not on the list yet · you join at the bottom", W.Color("lagoonText"))
+            row.tagCost:Set(k and ("List #" .. k .. " of " .. #SK.List(s.rules.skl)) or "New to the list", W.Color("lagoonText"))
             row.tagCost:Show()
         end
         -- soft reserves and auto-pass
@@ -202,12 +202,20 @@ local function build()
         else
             row.tagSet:Hide()
         end
-        local prevTag
+        -- the tags in a row; one that won't fit drops out (less important ones are later in the list)
+        local prevTag, used = nil, 0
+        local room = (frame:GetWidth() or 360) - 32
         for _, tg in ipairs({ row.tagGain, row.tagBis, row.tagCost, row.tagSR, row.tagSet, row.tagAuto }) do
             if tg:IsShown() then
-                tg:ClearAllPoints()
-                if prevTag then tg:SetPoint("LEFT", prevTag, "RIGHT", 6, 0) else tg:SetPoint("TOPLEFT", row.icon, "BOTTOMLEFT", 0, -8) end
-                prevTag = tg
+                local w = tg:GetWidth() or 60
+                if prevTag and used + 6 + w > room then
+                    tg:Hide()
+                else
+                    tg:ClearAllPoints()
+                    if prevTag then tg:SetPoint("LEFT", prevTag, "RIGHT", 6, 0); used = used + 6 + w
+                    else tg:SetPoint("TOPLEFT", row.icon, "BOTTOMLEFT", 0, -8); used = w end
+                    prevTag = tg
+                end
             end
         end
 

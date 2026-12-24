@@ -13,6 +13,21 @@ local function build(page)
     local add = head:AddRight(W.Button(page, "Add player", 110, 36, "ghost", "plus"))
     local shuffle = head:AddRight(W.Button(page, "Shuffle", 92, 36, "ghost"))
     local fill = head:AddRight(W.Button(page, "Add my raid", 120, 36, "ghost"))
+    local undo = head:AddRight(W.Button(page, "Undo", 80, 36, "ghost"))
+    W.Tip(undo, function() return "Undo" end, function()
+        local last = SK.LastChange(raid)
+        if not last then return "Nothing to undo on this list." end
+        return "Puts the list back to before: " .. (last.why or "the last change")
+            .. (last.by and (" (" .. last.by .. (last.t and (", " .. date("%a %H:%M", last.t)) or "") .. ")") or "")
+            .. ". Up to 8 changes can be undone, one at a time."
+    end)
+    undo:SetScript("OnClick", function()
+        local last = SK.LastChange(raid)
+        if not last then return end
+        W.Confirm("Undo on " .. raid .. "?", "The list goes back to how it was before: " .. (last.why or "the last change") .. ".", "Undo", function()
+            SK.Undo(raid); page.refresh()
+        end)
+    end)
     head:AddRight(W.Input(page, 180, "Search players", nil, function(t) filter = CC.Trim(t or ""):lower(); page.refresh() end))
     W.Tip(fill, "Add my raid", "Everyone in your raid group who isn't on this list joins at the bottom, in random order. A raid with no list yet gets one, in random order.")
     W.Tip(shuffle, "Shuffle", "Puts the whole list in a new random order.")
@@ -101,7 +116,8 @@ local function build(page)
         for k = #raids + 1, #chips do chips[k]:Hide() end
 
         local edit = L.CanEdit()
-        add:SetShown(edit); shuffle:SetShown(edit); fill:SetShown(edit)
+        add:SetShown(edit); shuffle:SetShown(edit); fill:SetShown(edit); undo:SetShown(edit)
+        undo:SetUsable(SK.LastChange(raid) ~= nil)
         local names = SK.List(raid)
         shuffle:SetUsable(#names > 1)
         local inRaid, online = {}, {}
@@ -129,9 +145,11 @@ local function build(page)
             empty:SetText(#rows == 0 and "Nobody on this list matches." or "")
         end
         local t, by = SK.Changed(raid)
+        local lastChange = SK.LastChange(raid)
+        local why = lastChange and lastChange.why
         local mine = SK.Pos(raid, CC.Me())
         foot:SetText((mine and ("You're #" .. mine .. " of " .. #names .. "  ·  ") or "")
-            .. (t and ("Last change " .. date("%a %d %b %H:%M", t) .. (by and (" by " .. by) or "")) or "")
+            .. (t and ("Last change " .. date("%a %d %b %H:%M", t) .. (by and (" by " .. by) or "") .. (why and (": " .. why) or "")) or "")
             .. "  ·  " .. (function()
                 local o = SK.Options()
                 return (o.os and "Off-spec wins move down too" or "Off-spec wins don't move anyone") .. "; "

@@ -2,6 +2,7 @@
 
 ## 0.14.1
 
+- Suicide Kings undo: the SK list page has an Undo button (officers) that puts the list back one change at a time, up to 8 changes, shared with every officer. Changing an award puts the old winner back where they were and drops the new winner instead; undoing an award puts the list back too (when nothing else changed the list since)
 - Loot popup: tags that don't fit on the line drop out instead of running off the edge; under Suicide Kings your list spot ("List #2 of 3") shows next to the BiS tag
 - Roster: your 3D character follows when you change gear
 - SK list: names are in class colors for everyone in the guild, also players the addon hasn't seen yet

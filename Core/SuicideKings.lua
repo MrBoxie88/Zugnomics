@@ -94,20 +94,50 @@ local function clean(names)
     return out
 end
 
+local HIST = 8   -- changes that can be undone, per list
 local function share(raid)
     local l = data().lists[raid]
     if not l or not (IsInGuild and IsInGuild()) then return end
-    CC.Send("SK", { r = raid, n = l.n, t = l.t, by = l.by }, "GUILD")
+    CC.Send("SK", { r = raid, n = l.n, t = l.t, by = l.by, why = l.why, h = l.h }, "GUILD")
 end
--- write a list: officers only, shared with the guild
-local function save(raid, names, why)
+-- write a list: officers only, shared with the guild. The list before the change is kept
+-- (with what changed it), so any officer can undo the last few changes.
+local function save(raid, names, why, key, undoing)
     if not L.CanEdit() then CC.Print("Only officers can change a Suicide Kings list."); return false end
     if type(raid) ~= "string" or raid == "" then return false end
     local old = data().lists[raid]
-    data().lists[raid] = { n = clean(names), t = math.max(time(), (old and old.t or 0) + 1), by = CC.Me(), why = why }
+    local h = {}
+    if undoing then
+        for k = 2, #(old and old.h or {}) do h[#h + 1] = old.h[k] end
+    else
+        if old and old.n then h[1] = { n = old.n, why = why, k = key, t = time(), by = CC.Me() } end
+        for _, x in ipairs(old and old.h or {}) do if #h < HIST then h[#h + 1] = x end end
+    end
+    data().lists[raid] = { n = clean(names), t = math.max(time(), (old and old.t or 0) + 1), by = CC.Me(), why = why, h = h }
     share(raid)
     CC:Fire("SK", raid)
     return true
+end
+
+-- undo: the last change to a list (what it was, and who made it)
+function SK.LastChange(raid)
+    local l = data().lists[raid or ""]
+    return l and l.h and l.h[1]
+end
+function SK.Undo(raid)
+    local last = SK.LastChange(raid)
+    if not last then CC.Print("Nothing to undo on the " .. tostring(raid) .. " list."); return false end
+    if save(raid, last.n, "undid: " .. (last.why or "a change"), nil, true) then
+        CC.Print(("Suicide Kings: undid \"%s\" on the %s list."):format(last.why or "the last change", raid))
+        return true
+    end
+    return false
+end
+-- an award that's changed or undone: put the list back, if that award was its last change
+function SK.UndoAward(raid, key)
+    local last = SK.LastChange(raid)
+    if not (last and key and last.k == key) then return false end
+    return save(raid, last.n, "undid: " .. (last.why or "an award"), nil, true)
 end
 SK.Set = save
 
@@ -183,7 +213,7 @@ end
 
 -- the suicide: the winner takes the lowest spot held by someone who's here tonight; everyone
 -- here below the winner moves up one of those spots. Absent players don't move.
-function SK.Suicide(raid, winner, present)
+function SK.Suicide(raid, winner, present, key)
     local list = clean(SK.List(raid))
     -- classic Suicide Kings: everyone below the winner moves up, here or not
     if not SK.Options().keep then present = list end
@@ -203,7 +233,7 @@ function SK.Suicide(raid, winner, present)
     local who = table.remove(people, w)
     people[#people + 1] = who
     for i, k in ipairs(slots) do list[k] = people[i] end
-    return save(raid, list, winner .. " won an item")
+    return save(raid, list, winner .. " won an item", key)
 end
 -- the pure version for tests and previews: the list after a suicide, without saving
 function SK.After(list, winner, present)
@@ -238,7 +268,14 @@ CC:On("COMM", function(kind, d, who, channel)
     local t = tonumber(d.t) or 0
     local old = data().lists[d.r]
     if old and t <= (old.t or 0) then return end
-    data().lists[d.r] = { n = clean(d.n), t = t, by = type(d.by) == "string" and d.by or who }
+    local h = {}
+    for _, x in ipairs(type(d.h) == "table" and d.h or {}) do
+        if type(x) == "table" and type(x.n) == "table" and #h < HIST then
+            h[#h + 1] = { n = clean(x.n), why = type(x.why) == "string" and x.why:sub(1, 80) or nil, k = type(x.k) == "string" and x.k:sub(1, 60) or nil,
+                t = tonumber(x.t), by = type(x.by) == "string" and x.by or nil }
+        end
+    end
+    data().lists[d.r] = { n = clean(d.n), t = t, by = type(d.by) == "string" and d.by or who, why = type(d.why) == "string" and d.why:sub(1, 80) or nil, h = h }
     CC:Fire("SK", d.r)
 end)
 CC:On("LOGIN", function()

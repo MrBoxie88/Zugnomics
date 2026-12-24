@@ -431,10 +431,12 @@ function CC:Award(i, winner, price)
         CC:Fire("COMM", "AW", msg, CC.Me(), "LOCAL")
         return
     end
-    CC.SendGroup("AW", msg)
     -- Suicide Kings: a Need win drops the winner to the bottom of tonight's raiders
-    if s.sys == "sk" and s.rules and s.rules.skl and (resp == "NEED" or (resp == "OFF" and s.rules.skos)) then
-        CC.SuicideKings.Suicide(s.rules.skl, winner, CC.SuicideKings.Present())
+    local skMove = s.sys == "sk" and s.rules and s.rules.skl and (resp == "NEED" or (resp == "OFF" and s.rules.skos))
+    if skMove then msg.sk = s.rules.skl end   -- the loot history remembers which list moved, for undo
+    CC.SendGroup("AW", msg)
+    if skMove then
+        CC.SuicideKings.Suicide(s.rules.skl, winner, CC.SuicideKings.Present(), s.id .. ":" .. i)
     end
     local given = winner ~= DISENCHANT and giveMasterLoot(it.link, winner)
     if CC.DB().announce then
@@ -546,6 +548,7 @@ local function addHistory(s, it, i, msg)
         p = tonumber(msg.p), cu = (msg.cu == "dkp" or msg.cu == "gp") and msg.cu or nil,
         le = type(msg.le) == "table" and msg.le or nil,
         ro = tonumber(msg.ro), bo = tonumber(msg.bo) and tonumber(msg.bo) > 0 and tonumber(msg.bo) or nil,
+        sk = type(msg.sk) == "string" and #msg.sk <= 60 and msg.sk or nil,
     })
     while #h > 3000 do table.remove(h) end
     CC:Fire("HISTORY")
@@ -602,6 +605,12 @@ function CC.Reaward(key, newWinner, newPrice)
         end
         for k = 2, #le do newLe[#newLe + 1] = le[k] end
         local old = e.w
+        -- Suicide Kings: the old winner goes back to their spot, and the new winner drops instead
+        if e.sk then
+            local back = CC.SuicideKings.UndoAward(e.sk, key)
+            CC.SuicideKings.Suicide(e.sk, newWinner, CC.SuicideKings.Present(), key)
+            if not back then CC.Print("Suicide Kings: the list changed since that award, so " .. old .. " stays where they are. Move them on the SK list page if needed.") end
+        end
         local msg = { k = key, w = newWinner, p = price, le = newLe, by = CC.Me() }
         applyFix(key, newWinner, price, newLe, CC.Me())
         CC.Send("HX", msg, "GUILD")
@@ -613,6 +622,9 @@ function CC.Reaward(key, newWinner, newPrice)
         CC.Print(("%s now goes to %s (was %s).%s"):format(e.l, newWinner, old, le[1] and (" " .. old .. " got the points back.") or ""))
     else
         for _, id in ipairs(le) do if id and not L.IsUndone(id) then L.Undo(id) end end
+        if e.sk and not CC.SuicideKings.UndoAward(e.sk, key) then
+            CC.Print("Suicide Kings: the list changed since that award, so it wasn't put back. Move " .. e.w .. " on the SK list page if needed.")
+        end
         local msg = { k = key, del = true, by = CC.Me() }
         CC.Print(("Award of %s to %s undone%s."):format(e.l, e.w, #le > 0 and ", points refunded" or ""))
         applyFix(key, nil, nil, nil, CC.Me(), true)

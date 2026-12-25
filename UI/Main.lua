@@ -63,7 +63,7 @@ function CC.PageHeader(page, title, sub)
     local line = W.Line(h, "line"); line:SetPoint("BOTTOMLEFT"); line:SetPoint("BOTTOMRIGHT")
     -- the Zugnomics crest beside every page's title
     h.crest = h:CreateTexture(nil, "ARTWORK")
-    h.crest:SetTexture(W.MEDIA .. "crest")
+    h.crest:SetTexture(W.Art("crest"))
     h.crest:SetSize(48, 48)
     h.crest:SetPoint("LEFT", 16, 0)
     h.title = W.Text(h, 20, "text", "head")

@@ -392,6 +392,8 @@ takeover:SetScript("OnEvent", function(_, event, name)
             ZugnomicsDB = type(d) == "table" and d or {}
         end
         ZugnomicsDB.zugSince = ZugnomicsDB.zugSince or time()
+        -- the player's look, before any window is drawn
+        if CC.W and CC.W.ApplyTheme then CC.W.ApplyTheme(ZugnomicsDB.look) end
         if oldRunning() then
             CC.dormant = true
             local disable = (C_AddOns and C_AddOns.DisableAddOn) or DisableAddOn

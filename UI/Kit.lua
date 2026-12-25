@@ -20,8 +20,62 @@ local HEX = {
     epic = "c98cf8",
 }
 local COLORS = {}
-for k, h in pairs(HEX) do
-    COLORS[k] = { tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255 }
+local function rebuildColors()
+    for k, h in pairs(HEX) do
+        COLORS[k] = { tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255 }
+    end
+end
+rebuildColors()
+
+------------------------------------------------------------------------
+-- looks: each theme is a palette plus, once it's painted, its own art (corners, crest, page icons).
+-- A theme without its own art yet uses the Zug art. The look is each player's own choice.
+------------------------------------------------------------------------
+local BASE = {}
+for k, v in pairs(HEX) do BASE[k] = v end
+W.THEMES = {
+    { key = "zug", name = "Zug", blurb = "Purple and gold, the original look", hex = {} },
+    { key = "warcamp", name = "War camp", blurb = "Hammered iron, bronze and war paint", hex = {
+        husk = "141210", deep = "0e0c0b", header = "1a1714", shell = "211d19", raise = "2b2620", hover = "342e27",
+        line = "3a332b", lineSoft = "2a251f", border = "5a4430", gold = "c9963f",
+        text = "efe6d2", sub = "d6cab0", dim = "ad9f82", mute = "8c806b",
+        lagoon = "a8322a", lagoonText = "e0675b", lagoonDeep = "3a1512", lagoonInk = "fff4ef",
+        sunset = "d99a3e", crown = "f2c46b", selRow = "33201a" } },
+    { key = "arcane", name = "Arcane night", blurb = "Violet enamel, gold filigree and runes", hex = {
+        husk = "0f0a18", deep = "0b0713", header = "140d22", shell = "1a1229", raise = "241938", hover = "2d1f45",
+        line = "33264a", lineSoft = "241a35", border = "54417a", gold = "d9b35a",
+        text = "f5efe1", sub = "dcd2bf", dim = "b3a68c", mute = "918471",
+        lagoon = "6a3fb5", lagoonText = "b48cf0", lagoonDeep = "2a1850", lagoonInk = "fbf6ff",
+        sunset = "e0b04e", crown = "f5e3a8", selRow = "2c1d48" } },
+    { key = "jungle", name = "Jungle troll", blurb = "Carved wood, jade and voodoo teal", hex = {
+        husk = "120f0b", deep = "0d0b08", header = "18140f", shell = "1f1a13", raise = "29231a", hover = "322b20",
+        line = "3a3226", lineSoft = "29231b", border = "4f4030", gold = "d4a24a",
+        text = "f1e9d6", sub = "d8cdb3", dim = "aea084", mute = "8d816c",
+        lagoon = "2f8f6b", lagoonText = "5fd3b0", lagoonDeep = "123a2c", lagoonInk = "f2fffa",
+        mint = "9fdc7f", selRow = "1e3329" } },
+}
+-- the pieces each theme has been painted with so far (Media\Themes\<key>\<name>.tga)
+W.THEME_ART = {
+    warcamp = {},
+    arcane = {},
+    jungle = {},
+}
+W.theme = "zug"
+function W.ApplyTheme(key)
+    local th
+    for _, t in ipairs(W.THEMES) do if t.key == key then th = t end end
+    th = th or W.THEMES[1]
+    for k, v in pairs(BASE) do HEX[k] = v end
+    for k, v in pairs(th.hex) do HEX[k] = v end
+    rebuildColors()
+    W.theme = th.key
+    return th
+end
+-- a picture for the current look: its own art when painted, the Zug art otherwise
+function W.Art(name)
+    local art = W.THEME_ART[W.theme]
+    if art and art[name] then return MEDIA .. "Themes\\" .. W.theme .. "\\" .. name end
+    return MEDIA .. name
 end
 function W.Color(name)
     local c = COLORS[name] or COLORS.text
@@ -119,7 +173,8 @@ end
 
 function W.Icon(parent, name, size, colorName)
     local t = parent:CreateTexture(nil, "ARTWORK")
-    t:SetTexture(MEDIA .. "Icons\\" .. name)
+    -- the painted page icons follow the look; the small line icons don't
+    t:SetTexture(name:find("^page%-") and W.Art("Icons\\" .. name) or (MEDIA .. "Icons\\" .. name))
     t:SetSize(size or 18, size or 18)
     t:SetVertexColor(W.Color(colorName or "dim"))
     return t
@@ -603,7 +658,7 @@ function W.Window(name, width, height, strata)
         { "BOTTOMLEFT", -out, -out, 0, 1, 1, 0 }, { "BOTTOMRIGHT", out, -out, 1, 0, 1, 0 } }
     for _, c in ipairs(CORNERS) do
         local t = trim:CreateTexture(nil, "OVERLAY")
-        t:SetTexture(MEDIA .. "corner")
+        t:SetTexture(W.Art("corner"))
         t:SetSize(size, size)
         t:SetPoint(c[1], f, c[1], c[2], c[3])
         t:SetTexCoord(c[4], c[5], c[6], c[7])

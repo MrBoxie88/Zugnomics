@@ -56,11 +56,10 @@ W.THEMES = {
 }
 -- the pieces each theme has been painted with so far (Media\Themes\<key>\<name>.tga)
 W.THEME_ART = {
-    warcamp = { corner = true, crest = true, ["Icons\\page-session"] = true, ["Icons\\page-sk"] = true, ["Icons\\page-standings"] = true },
-    arcane = { corner = true, crest = true },
-    jungle = { corner = true, crest = true },
+    warcamp = {},
+    arcane = {},
+    jungle = {},
 }
-function W.HasArt(name) local a = W.THEME_ART[W.theme]; return a and a[name] and true or false end
 W.theme = "zug"
 function W.ApplyTheme(key)
     local th
@@ -655,8 +654,6 @@ function W.Window(name, width, height, strata)
     trim:SetFrameLevel(f:GetFrameLevel() + 60)
     local big = width >= 600 and height >= 400
     local size, out = big and 54 or 40, big and 2 or 1
-    -- the painted theme corners carry more detail, so they sit a little larger
-    if W.HasArt("corner") then size = math.floor(size * 1.35) end
     local CORNERS = { { "TOPLEFT", -out, out, 0, 1, 0, 1 }, { "TOPRIGHT", out, out, 1, 0, 0, 1 },
         { "BOTTOMLEFT", -out, -out, 0, 1, 1, 0 }, { "BOTTOMRIGHT", out, -out, 1, 0, 1, 0 } }
     for _, c in ipairs(CORNERS) do

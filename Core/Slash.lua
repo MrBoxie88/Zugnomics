@@ -109,18 +109,6 @@ SlashCmdList.ZUGNOMICS = function(msg)
             CC.Print(("Officers: %s and up%s. Guild master: /zug officer add Name, /zug officer remove Name."):format(
                 CC.RankName(GS.OfficerRank() or CC.Ledger.Settings().officerRank or 1), #adm > 0 and (", plus " .. table.concat(adm, ", ")) or ""))
         end
-    elseif cmd == "look" or cmd == "theme" then
-        local want = rest:lower():gsub("%s", "")
-        for _, t in ipairs(CC.W.THEMES) do
-            if want == t.key or want == t.name:lower():gsub("%s", "") then
-                CC.DB().look = t.key
-                CC.Print("Look: " .. t.name .. ". Type /reload to see it.")
-                return
-            end
-        end
-        local names = {}
-        for _, t in ipairs(CC.W.THEMES) do names[#names + 1] = t.key end
-        CC.Print("Looks: " .. table.concat(names, ", ") .. " (now " .. (CC.DB().look or "zug") .. "). /zug look warcamp")
     elseif cmd == "raidhelper" or cmd == "rh" then
         if rest:lower() == "paste" or rest:lower() == "json" then
             if CC.OpenRHImport then CC.OpenRHImport() end

@@ -264,17 +264,6 @@ local function build(page)
     local overRow = io:Row("Item prices", "Right-click an item in a session or the Loot plan to set one", bOver)
 
     local look = W.Card(body, "Window")
-    -- the look: each player picks their own; it takes a reload to repaint everything
-    local themeItems = {}
-    for _, t in ipairs(W.THEMES) do themeItems[#themeItems + 1] = { t.key, t.name } end
-    local themeSeg = W.Segmented(body, themeItems, function(k)
-        if k == (d.look or "zug") then return end
-        d.look = k
-        local name
-        for _, t in ipairs(W.THEMES) do if t.key == k then name = t.name end end
-        W.Confirm("Switch to " .. name .. "?", "The new look shows after a reload of your interface.", "Reload now", function() ReloadUI() end)
-    end, 30)
-    look:Row("Look", "Your own Zugnomics theme: colors, and its art as it's painted", themeSeg)
     local scale = W.Stepper(body, 0.7, 1.3, 0.05, function(v) CC.SetScale(v) end, function(v) return math.floor(v * 100 + 0.5) .. "%" end)
     look:Row("Size", "Scales every Zugnomics window", scale)
     local mm = W.Switch(body, function(v) d.minimap.hide = not v; if CC.UpdateMinimap then CC.UpdateMinimap() end end)
@@ -445,7 +434,6 @@ local function build(page)
         local me = CC.Ledger.IsOfficer(CC.Me())
         x.offYou:SetText(GSr.AmGM() and (W.Hex("sunset") .. "Guild master|r") or (me and (W.Hex("mint") .. "Officer|r") or (W.Hex("dim") .. "Raider · loot settings are read-only|r")))
         for key, sw in pairs(x.tabSw) do sw:SetValue(not GSr.IsHidden(key)) end
-        themeSeg:Select(d.look or "zug")
         do
             local o = CC.SuicideKings.Options()
             x.skOne:Select(o.one and "one" or "raid"); x.skStart:Select(o.start)

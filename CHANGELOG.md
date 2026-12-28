@@ -3,6 +3,7 @@
 ## 0.14.2
 
 - Fixed an error when hovering something whose tooltip had a name the game keeps hidden (a boss name from the loot window, for example); the tooltip now just skips it
+- Settings: the "You" line (Raider · loot settings are read-only) shows in full instead of being cut off
 
 ## 0.14.1
 

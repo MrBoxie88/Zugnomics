@@ -111,7 +111,7 @@ local function build(page)
     x.offNamesT = W.Text(body, 12, "sub"); x.offNamesT:SetHeight(20); x.offNamesT:SetWidth(240); x.offNamesT:SetJustifyH("RIGHT")
     x.offNamesT:SetWordWrap(false)
     x.rOffNamesT = x.off:Row("Also officers", "Added by name", x.offNamesT)
-    x.offYou = W.Text(body, 12, "dim"); x.offYou:SetWidth(200); x.offYou:SetJustifyH("RIGHT")
+    x.offYou = W.Text(body, 12, "dim"); x.offYou:SetWidth(200); x.offYou:SetJustifyH("RIGHT"); x.offYou:SetWordWrap(false)
     x.rOffYou = x.off:Row("You", "", x.offYou)
 
     -- tabs: the guild master hides the ones the guild doesn't use, for everyone
@@ -433,6 +433,9 @@ local function build(page)
         x.offNamesT:SetText(#adm > 0 and table.concat(adm, ", ") or (W.Hex("mute") .. "Nobody|r"))
         local me = CC.Ledger.IsOfficer(CC.Me())
         x.offYou:SetText(GSr.AmGM() and (W.Hex("sunset") .. "Guild master|r") or (me and (W.Hex("mint") .. "Officer|r") or (W.Hex("dim") .. "Raider · loot settings are read-only|r")))
+        -- as wide as its text, so "Raider · loot settings are read-only" isn't cut off
+        x.offYou:SetWidth(400)
+        x.offYou:SetWidth(math.ceil(x.offYou:GetStringWidth() or 200) + 4)
         for key, sw in pairs(x.tabSw) do sw:SetValue(not GSr.IsHidden(key)) end
         do
             local o = CC.SuicideKings.Options()

@@ -40,6 +40,20 @@ jobs:
             echo "curseforge=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Release notes for this version only
+        run: |
+          ver="${GITHUB_REF_NAME#v}"
+          awk -v v="$ver" '
+            /^## / { if (on) exit; if ($2 == v) { on = 1 } }
+            on { print }
+          ' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "::warning::No '## $ver' section in CHANGELOG.md, using the whole file."
+            cp CHANGELOG.md notes.md
+          fi
+          mv notes.md CHANGELOG.md
+          cat CHANGELOG.md
+
       - name: Package and upload
         uses: BigWigsMods/packager@v2
         env:

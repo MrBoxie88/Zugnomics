@@ -139,7 +139,16 @@ local function tip(frame, title, text)
         t = plain(t)
         if not t then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText(t, 1, 1, 1)
+        -- the game has refused a tooltip title once (hovering Settings); if it does again, the
+        -- title goes in as a plain line instead, and Zugnomics says once what it was given
+        if not pcall(GameTooltip.SetText, GameTooltip, t, 1, 1, 1) then
+            GameTooltip:ClearLines()
+            GameTooltip:AddLine(tostring(t), 1, 1, 1)
+            if not W.tipWarned then
+                W.tipWarned = true
+                CC.Print("A tooltip title was refused (" .. type(t) .. ", " .. #tostring(t) .. " characters). Tell Claude: hovering " .. (self.GetName and self:GetName() or "a Zugnomics frame"))
+            end
+        end
         local body = plain(type(text) == "function" and text(self) or text)
         if body then GameTooltip:AddLine(body, 0.85, 0.8, 0.71, true) end
         GameTooltip:Show()

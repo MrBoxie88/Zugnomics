@@ -128,10 +128,19 @@ end
 local function tip(frame, title, text)
     frame:HookScript("OnEnter", function(self)
         local t = type(title) == "function" and title(self) or title
+        -- only plain text goes in a tooltip: numbers become text; anything else (a table, a
+        -- value the game keeps secret) is skipped instead of breaking the tooltip
+        local function plain(v)
+            if type(v) == "number" then return tostring(v) end
+            if type(v) ~= "string" then return nil end
+            if CC.Readable and not CC.Readable(v) then return nil end
+            return v
+        end
+        t = plain(t)
         if not t then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(t, 1, 1, 1)
-        local body = type(text) == "function" and text(self) or text
+        local body = plain(type(text) == "function" and text(self) or text)
         if body then GameTooltip:AddLine(body, 0.85, 0.8, 0.71, true) end
         GameTooltip:Show()
     end)

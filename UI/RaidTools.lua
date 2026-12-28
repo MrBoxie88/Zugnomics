@@ -256,7 +256,7 @@ local function keep(s)
     local list = ended()
     for _, x in ipairs(list) do if x.id == s.id then return nil end end
     local boss
-    for _, it in ipairs(s.items) do if it.boss then boss = it.boss end end
+    for _, it in ipairs(s.items) do local b = CC.Readable(it.boss); if type(b) == "string" then boss = b end end
     local items = {}
     for i, it in ipairs(s.items) do items[#items + 1] = { l = it.link, w = it.awarded, r = it.awardResp, k = s.id .. ":" .. i } end
     local x = { id = s.id, t = time(), b = (s.test and "Test loot") or boss or "Loot", test = s.test or nil, items = items }

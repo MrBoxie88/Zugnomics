@@ -1,5 +1,9 @@
 # Zugnomics
 
+## 0.14.2
+
+- Fixed an error when hovering something whose tooltip had a name the game keeps hidden (a boss name from the loot window, for example); the tooltip now just skips it
+
 ## 0.14.1
 
 - Suicide Kings undo: the SK list page has an Undo button (officers) that puts the list back one change at a time, up to 8 changes, shared with every officer. Changing an award puts the old winner back where they were and drops the new winner instead; undoing an award puts the list back too (when nothing else changed the list since)

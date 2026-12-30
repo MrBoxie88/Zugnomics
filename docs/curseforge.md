@@ -24,6 +24,8 @@ After the raid, `/zug report` posts the night's summary, and the Discord bot can
 
 ## ![](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/images/session.png) Live loot
 
+![session](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/screenshots/session.png)
+
 Every item from a boss goes up at once. Raiders answer, the council votes or players bid, and Zugnomics suggests the winner.
 
 - 🏆 **Loot council**: answers (BiS, upgrade, minor, off spec, xmog), notes, votes, equipped gear and each candidate's loot history side by side
@@ -38,12 +40,16 @@ Every item from a boss goes up at once. Raiders answer, the council votes or pla
 
 ## ![](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/images/plan.png) Loot plan
 
+![plan](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/screenshots/plan.png)
+
 - Wishlists and priority lists, with **BiS import** from That's My BiS and FojjiCore
 - What drops from each boss, and who has it reserved tonight
 - Search every raid's loot
 - 📝 Officer notes on items ("tanks first"), seen only by officers, also when the item drops
 
 ## ![](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/images/signups.png) Sign-ups and raid night
+
+![signups](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/screenshots/signups.png)
 
 - 📅 **Calendar**: officers right-click a day to post a raid, and each day is colored by your answer. You can still sign up after a raid fills, in case someone doesn't show
 - 🔗 **Raid-Helper import**: paste an event's JSON and the raid comes in with everyone's class, role and answer. Discord names that aren't characters are linked once and remembered
@@ -54,11 +60,15 @@ Every item from a boss goes up at once. Raiders answer, the council votes or pla
 
 ## ![](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/images/roster.png) Roster
 
+![roster](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/screenshots/roster.png)
+
 - Every guild member's gear as a character sheet, plus their talents and raid record (attendance, loot, attunements, notes)
 - Raiders listed first, then the rest of the guild
 - Your own page shows your 3D character
 
 ## ![](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/images/professions.png) Professions
+
+![professions](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/screenshots/professions.png)
 
 - 🔍 **"Who can make…"** across the whole guild: search an item, or a kind like *gloves*
 - 📂 Recipes grouped by **category** (Helms, Gloves, Elixirs, Potions…) under headers you can fold
@@ -67,11 +77,16 @@ Every item from a boss goes up at once. Raiders answer, the council votes or pla
 
 ## ![](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/images/standings.png) Standings, history and stats
 
+![history](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/screenshots/history.png)
+![stats](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/screenshots/stats.png)
+
 - **Standings** and **Ledger** for the point systems: an append-only record synced between officers, with forgery protection
 - **Loot history**: every award, searchable, exportable to CSV and Discord
 - **My stats**: your points, attendance, items won and wishlist
 
 ## ![](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/images/settings.png) Built for guilds
+
+![settings](https://raw.githubusercontent.com/MrBoxie88/Zugnomics/main/docs/screenshots/settings.png)
 
 - 🧭 **Setup wizard**: loot system, officers, settings, Discord
 - 🔒 **Only officers and the GM change settings**. The GM can add officers by name, and **hide tabs** the guild doesn't use, for everyone

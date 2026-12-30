@@ -14,6 +14,15 @@ Built by the guild **Zug**. Type `/zug` in game to open it.
 
 After the raid, `/zug report` posts the night's summary, and the Discord bot can send it to your server as a card.
 
+## Screenshots
+
+| | |
+|---|---|
+| ![Live session](docs/screenshots/session.png)<br>Live session | ![Loot plan](docs/screenshots/plan.png)<br>Loot plan |
+| ![Sign-ups](docs/screenshots/signups.png)<br>Sign-ups | ![Roster](docs/screenshots/roster.png)<br>Roster |
+| ![Professions](docs/screenshots/professions.png)<br>Professions | ![My stats](docs/screenshots/stats.png)<br>My stats |
+| ![Loot history](docs/screenshots/history.png)<br>Loot history | ![Settings](docs/screenshots/settings.png)<br>Settings |
+
 ## Loot systems
 
 The guild's officers pick one in Settings, and everyone in the guild with Zugnomics follows it. Pages and settings a system doesn't use are hidden.

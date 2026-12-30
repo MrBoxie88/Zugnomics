@@ -245,7 +245,7 @@ local function fighting()
     local list
     for i = 1, GetNumGroupMembers() do
         local u = "raid" .. i
-        if UnitAffectingCombat and UnitAffectingCombat(u) then list = (list and list .. ", " or "") .. (UnitName(u) or "?") end
+        if UnitAffectingCombat and UnitAffectingCombat(u) then list = (list and list .. ", " or "") .. (CC.UnitNameOf(u) or "?") end
     end
     return list
 end

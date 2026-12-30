@@ -268,7 +268,8 @@ CC.DecorateItem = decorate
 local function newItems(links, boss)
     local out = {}
     for _, l in ipairs(links) do
-        if type(l) == "string" and l:find("|Hitem:") then out[#out + 1] = { link = l, boss = boss } end
+        boss = CC.Readable(boss)
+        if type(l) == "string" and l:find("|Hitem:") then out[#out + 1] = { link = l, boss = type(boss) == "string" and boss or nil } end
     end
     return out
 end
@@ -899,7 +900,10 @@ local seenLoot = {}
 local function bossName()
     local F = CC.Fojji()
     local RL = F and F.RaidLead
-    if RL and RL.lastBoss and RL.lastBoss.t and GetTime() - RL.lastBoss.t < 600 then return RL.lastBoss.name end
+    if RL and RL.lastBoss and RL.lastBoss.t and GetTime() - RL.lastBoss.t < 600 then
+        local n = CC.Readable(RL.lastBoss.name)
+        if type(n) == "string" then return n end
+    end
     if UnitExists("target") and UnitIsDead("target") then return CC.Readable(UnitName("target")) end
 end
 
@@ -908,8 +912,8 @@ local function onLootOpened()
     local d = CC.DB()
     local links = {}
     for slot = 1, (GetNumLootItems and GetNumLootItems()) or 0 do
-        local link = GetLootSlotLink(slot)
-        if link and CC.LinkQuality(link) >= (d.minQuality or 4) then
+        local link = CC.Readable(GetLootSlotLink(slot))
+        if type(link) == "string" and CC.LinkQuality(link) >= (d.minQuality or 4) then
             local guid = GetLootSourceInfo and select(1, GetLootSourceInfo(slot)) or "?"
             local key = tostring(guid) .. link
             local s = CC.session

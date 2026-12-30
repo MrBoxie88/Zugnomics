@@ -161,11 +161,26 @@ function PR.Fetch(name)
     asked[name] = GetTime()
     CC.Send("RQ", {}, "WHISPER", name)
 end
+-- a short fingerprint of someone's recipe lists: changes when they learn a recipe or skill up
+local function fingerprint(byProf)
+    local n = 0
+    for _, x in pairs(byProf or {}) do n = n + #(x.l or "") * 7 + (tonumber(x.r) or 0) end
+    return n
+end
 function PR.FetchAll(force)
     if not (IsInGuild and IsInGuild()) then return false end
     if not force and GetTime() - askedAll < 600 then return false end
     askedAll = GetTime()
-    CC.Send("RQ", {}, "GUILD")
+    -- say what I already have, so only people whose recipes changed answer (the newest 150)
+    local have, order = {}, {}
+    for name, byProf in pairs(db().recipeLists) do
+        local t = 0
+        for _, x in pairs(byProf) do t = math.max(t, x.t or 0) end
+        order[#order + 1] = { name, t, byProf }
+    end
+    table.sort(order, function(a, b) return a[2] > b[2] end)
+    for i = 1, math.min(#order, 150) do have[order[i][1]] = fingerprint(order[i][3]) end
+    CC.Send("RQ", { k = have }, "GUILD")
     return true
 end
 function PR.Asked() return askedAll > 0 end
@@ -179,6 +194,15 @@ CC:On("COMM", function(kind, d, who)
         answered[who] = GetTime()
         local mine = PR.MineAll()
         if not next(mine) then return end
+        -- they already have my lists as they are now: nothing to send
+        if type(d.k) == "table" then
+            local enc = {}
+            for prof, p in pairs(mine) do enc[prof] = PR.Encode(p) end
+            local fp = fingerprint(enc)
+            for name, theirs in pairs(d.k) do
+                if CC.SameName(name, CC.Me()) and theirs == fp then return end
+            end
+        end
         -- spread the answers out, so a guild-wide ask doesn't all land at once
         C_Timer.After(math.random(5, 200) / 10, function()
             for prof, p in pairs(mine) do

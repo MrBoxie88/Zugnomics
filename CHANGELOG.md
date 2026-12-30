@@ -1,5 +1,12 @@
 # Zugnomics
 
+## 0.14.3
+
+- Lighter on big raids: opening Professions only asks for recipe lists that changed since you last had them, instead of everyone sending everything again
+- The automatic version check when a raid forms is done by the leader, assists and officers only, and each raider answers once, a moment apart
+- More room for messages arriving together, so busy moments don't drop any
+- Boss names and loot links the game keeps hidden are skipped safely everywhere they're read
+
 ## 0.14.2
 
 - Fixed an error when hovering something whose tooltip had a name the game keeps hidden (a boss name from the loot window, for example); the tooltip now just skips it

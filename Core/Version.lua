@@ -106,11 +106,16 @@ function V.Missing()
     return n
 end
 
+local vqAnswered = {}
 CC:On("COMM", function(kind, data, who, channel)
     if channel == "LOCAL" then return end
     if kind == "VQ" then
         note(who, data.v)
-        if who ~= CC.Me() then CC.Send("VR", { v = CC.VERSION }, "WHISPER", who) end
+        -- answer each asker once in a while, a moment apart from everyone else in the raid
+        if who ~= CC.Me() and not (vqAnswered[who] and GetTime() - vqAnswered[who] < 30) then
+            vqAnswered[who] = GetTime()
+            C_Timer.After(math.random(2, 30) / 10, function() CC.Send("VR", { v = CC.VERSION }, "WHISPER", who) end)
+        end
     elseif kind == "VR" then
         note(who, data.v)
     elseif kind == "VA" then
@@ -131,7 +136,13 @@ local ev = CreateFrame("Frame")
 ev:RegisterEvent("GROUP_ROSTER_UPDATE")
 ev:SetScript("OnEvent", function()
     local now = IsInRaid and IsInRaid() or false
-    if now and not inRaid then C_Timer.After(5, V.Check) end
+    -- only the raid leader, assists and officers check by themselves: 40 raiders each asking the
+    -- other 39 would be hundreds of whispers while the raid forms
+    if now and not inRaid then
+        local lead = (UnitIsGroupLeader and UnitIsGroupLeader("player")) or (UnitIsGroupAssistant and UnitIsGroupAssistant("player"))
+        local officer = CC.Ledger and CC.Ledger.CanEdit and CC.Ledger.CanEdit()
+        if lead or officer then C_Timer.After(5 + math.random(0, 50) / 10, V.Check) end
+    end
     inRaid = now
 end)
 

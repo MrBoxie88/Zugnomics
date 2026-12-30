@@ -141,7 +141,7 @@ function CC.Busy() return #queue end
 ------------------------------------------------------------------------
 local CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true, GUILD = true, OFFICER = true, WHISPER = true }
 local inbox = {}
-local MAX_INBOX = 80
+local MAX_INBOX = 250   -- messages being put back together at once (one per sender and kind)
 
 -- a sender may not flood us: 40 slices in 5 seconds is already a lot
 local rate = {}

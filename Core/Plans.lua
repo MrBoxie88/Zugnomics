@@ -701,18 +701,20 @@ learner:SetScript("OnEvent", function(_, event, a1, a2, _, _, a5)
     if event == "ENCOUNTER_END" then
         if a5 == 1 and type(a2) == "string" then
             local zone, kind = GetInstanceInfo()
-            if kind == "raid" then lastKill = { zone = zone, boss = a2, t = time() } end
+            a2 = CC.Readable(a2)
+            if kind == "raid" and type(a2) == "string" then lastKill = { zone = zone, boss = a2, t = time() } end
         end
     elseif event == "LOOT_OPENED" then
         if not lastKill or not GetNumLootItems then return end
         -- only the boss's own body: trash nearby must not teach the table
-        local t = UnitName("target")
+        local t = CC.Readable(UnitName("target"))
+        if type(t) ~= "string" then t = nil end
         local isBoss = t and UnitIsDead and UnitIsDead("target") and (t == lastKill.boss or lastKill.boss:find(t, 1, true)
             or (UnitClassification and UnitClassification("target") == "worldboss"))
         if not isBoss then return end
         for slot = 1, GetNumLootItems() do
-            local link = GetLootSlotLink(slot)
-            if link and goodLink(link) then learnNow(link) end
+            local link = CC.Readable(GetLootSlotLink(slot))
+            if type(link) == "string" and goodLink(link) then learnNow(link) end
         end
     elseif event == "CHAT_MSG_LOOT" then
         a1 = CC.Readable(a1)

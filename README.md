@@ -4,6 +4,16 @@
 
 Built by the guild **Zug**. Type `/zug` in game to open it.
 
+## Quick start: your first raid
+
+1. **Everyone installs Zugnomics.** Raiders who don't can still answer by whisper.
+2. **The GM or an officer runs the setup wizard.** It opens by itself the first time an officer logs in, or type `/zug setup`. Pick the loot system and your officers, and that's it for the guild.
+3. **Form the raid and set master loot** to whoever hands out items.
+4. **Loot the boss.** The loot master gets a **Start council** banner (or bid window, or roll, depending on your system). One click and every raider gets a popup for each item.
+5. **Raiders answer, the loot master clicks Award.** The winner is announced in raid chat, the item goes in the trade window when you open a trade, and it all lands in Loot history.
+
+After the raid, `/zug report` posts the night's summary, and the Discord bot can send it to your server as a card.
+
 ## Loot systems
 
 The guild's officers pick one in Settings, and everyone in the guild with Zugnomics follows it. Pages and settings a system doesn't use are hidden.
